@@ -92,6 +92,10 @@ lesson wording are judged by the computer and by reading, not by watching player
 - Home-screen install (manifest.webmanifest and icon-*.png next to index.html; no service worker).
 - Drag to move with a mouse or pen; touch stays tap-to-move so swipes still scroll.
 - The view closes in as the board shrinks (ZOOM: 1, 1.25, 1.7), so squares stay big enough to tap.
+- Hints give a plain reason when one stands out (hintWhy).
+- og-image.png is the link preview, with the same tags as the other pages on the site. To remake
+  it: `node make_og.js`, then shrink the result to 1200x630 (for example with Pillow:
+  `Image.open(f).convert('RGB').resize((1200, 630), Image.LANCZOS).save(f, optimize=True)`).
 
 ## Backlog (most valuable first)
 
