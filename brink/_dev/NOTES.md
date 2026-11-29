@@ -53,6 +53,13 @@ time. Easy, Normal, Hard and Expert are rungs 2, 6, 9 and 12. Auto, the default 
 starts at rung 2 and moves up one after a win and down one after a loss.
 Expert thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 
+## Not tested
+
+Only Chromium is installed where this was built, so Safari and Firefox are untested. The page
+leans on fairly recent CSS (separate translate/scale/rotate properties, aspect-ratio, dvh with a
+vh fallback, color-mix with a plain fallback). No person has played it either: difficulty and
+lesson wording are judged by the computer and by reading, not by watching players.
+
 ## Log
 
 - Engine rebuilt (typed arrays, take-back, hashing, iterative deepening). Rules above settled.

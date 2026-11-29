@@ -115,7 +115,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .mark.ghost svg{fill:var(--muted)}
 .tile.sel.peek{box-shadow:inset 0 0 0 4px var(--muted), 0 3px 0 rgba(0,0,0,.28)}
 /* A move that loses at once. */
-.mark .bang{position:absolute;top:5%;right:5%;width:32%;height:32%;border-radius:50%;background:var(--shove);color:#fff;
+.mark .bang{position:absolute;top:5%;right:5%;width:32%;height:32%;border-radius:50%;background:var(--shove);color:var(--panel);
   font:900 clamp(9px,2.4vw,15px)/1 ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.4)}
 .mark.armed .bang{animation:alarm .5s ease-in-out infinite alternate}
 .mark svg{width:30%;height:30%;rotate:var(--rot);translate:calc(var(--ax) * 118%) calc(var(--ay) * 118%);fill:var(--shove);stroke:var(--panel);stroke-width:.8;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
@@ -148,7 +148,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .k.drop{border:2px solid var(--shove);background:color-mix(in srgb,var(--shove) 30%,transparent)}
 .k.braced{border:2px dashed var(--ink)}
 .k.danger{border:3px solid var(--shove)}
-.k.bang{background:var(--shove);color:#fff;font-weight:900;font-size:10px;display:inline-grid;place-items:center;line-height:1}
+.k.bang{background:var(--shove);color:var(--panel);font-weight:900;font-size:10px;display:inline-grid;place-items:center;line-height:1}
 
 /* ---------- panels ---------- */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -1445,7 +1445,7 @@ function reviewDone() {
   if (reviewAt === null) return;
   if (shared) { closeShared(); return; }
   reviewAt = null; hint = null;
-  render();
+  render(); focusBoard();
   $('live').textContent = 'Back to the game.';
 }
 
@@ -1689,6 +1689,11 @@ const PUZZLES = [
 const lessonStep = () => lesson && lesson.kind === 'lesson' ? LESSONS[lesson.i].steps[lesson.step] : null;
 const course = kind => kind === 'puzzle' ? PUZZLES : LESSONS;
 
+// When a mode change hides the control that had the keyboard focus, hand the focus to the board.
+function focusBoard() {
+  const a = document.activeElement;
+  if (!a || a === document.body || a.hidden || a.offsetParent === null) tiles[view(cursor)].focus({ preventScroll: true });
+}
 function openLesson(kind, i) {
   const item = course(kind)[i];
   lesson = { kind, i, step: 0, done: false, wait: false, oops: '', said: '', reveal: null, left: kind === 'puzzle' ? item.n * 2 : 0 };
@@ -1697,7 +1702,7 @@ function openLesson(kind, i) {
   P = E.custom(item.setup);
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
-  render(); save();
+  render(); save(); focusBoard();
   $('live').textContent = $('status').textContent + '. ' + $('sub').textContent;
 }
 function startLessons(kind) {
@@ -1719,7 +1724,7 @@ function exitLessons(thenPlay) {
   stash = null;
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
-  render(); save();
+  render(); save(); focusBoard();
   if (thenPlay) newGame(); else maybeAI();
 }
 function lessonAdvance() {

@@ -203,6 +203,7 @@ async function newGame(pg) {
   ok(await pg.locator('#firstTime').isVisible(), 'first visit: the lessons are offered');
   await pg.click('#learnBtn2');
   ok((await pg.textContent('#status')).startsWith('Lesson 1 of') && !(await pg.locator('#controlsCard').isVisible()), 'lessons open, game controls step aside');
+  ok(await pg.evaluate(() => document.activeElement.classList.contains('tile')), 'keyboard focus moves to the board when the pressed button disappears');
   const total = +(await pg.textContent('#status')).match(/of (\d+)/)[1];
   // lesson 1: a wrong sort of move is refused with an explanation
   await tile(pg, E.sqOf('d1')).click({ force: true }); await tile(pg, E.sqOf('c1')).click({ force: true }); await pg.waitForTimeout(100);
