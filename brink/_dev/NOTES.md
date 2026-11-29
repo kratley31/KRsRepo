@@ -102,9 +102,10 @@ lesson wording are judged by the computer and by reading, not by watching player
 - Looking back: press a move in the log (or "Look back over the game" at the end) to see earlier
   positions; Start / Back / Forward / Done, or the arrow keys. render() draws hist[reviewAt]
   and puts the live position straight back, so the game itself is never touched.
-- Puzzles: 32 positions where exactly one first move forces a win in two or three moves.
+- Puzzles: 38 positions where exactly one first move forces a win in two or three moves
+  (key piece: Crown 15, Ram 15, Rider 4, Leaper 2, Scout 2; twelve are on the 3x3 board).
   18 come from computer games: `make_puzzles.js <seed> <games>` finds and proves them (slow:
-  four processes took about 40 minutes to find 86). 14 are made up: `make_puzzles.js compose
+  four processes took about 40 minutes to find 86). 20 are made up: `make_puzzles.js compose
   <seed> <tries>` drops a few pieces at random on the 5x5 or 3x3 board and keeps the roughly
   4% that pass the same proof; these supply the 3x3 board and Rider, Leaper and Scout keys.
   `make_puzzles.js pick files...` chooses a varied set and writes it into index.html between
@@ -135,12 +136,8 @@ lesson wording are judged by the computer and by reading, not by watching player
 
 ## Backlog
 
-The big pieces are done. What is left, most useful first:
-
-1. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
-
-(A tidy-up pass was done: a script found no unused styles and no functions that are never
-called; a few unused engine exports were dropped.)
+Nothing left that is clearly worth doing and can be checked here. The scheduled task that kept
+this going should be off; if it is not, turn it off.
 
 Needs the site owner's say-so:
 - A link to the game from the site's home page (and a line on accessibility.html if wanted).
@@ -150,7 +147,8 @@ Cannot be done where this was built:
 - Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
 - Safari and Firefox.
 
-When that is done, stop the scheduled task: after that it would only be churn.
+If more is wanted later: a written explanation for each puzzle's answer; more puzzles on the
+full 7x7 board (only two of the 38 are).
 
 ## Speed
 

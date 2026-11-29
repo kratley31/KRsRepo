@@ -91,7 +91,7 @@ if (process.argv[2] === 'pick') {
   const perMade = {}; let crowns = 0, made = 0;
   for (const p of uniq.filter(p => p.made)) {
     const piece = p.spec.pieces[from(p)][1], k = (p.spec.shrink || 0) + kind(p);
-    if (made >= 14 || (perMade[k] || 0) >= (piece === 'C' ? 1 : 2) || (piece === 'C' && crowns >= 4) || count(p) < 4) continue;
+    if (made >= 20 || (perMade[k] || 0) >= (piece === 'C' ? 1 : 2) || (piece === 'C' && crowns >= 4) || count(p) < 4) continue;
     perMade[k] = (perMade[k] || 0) + 1; made++; if (piece === 'C') crowns++;
     out.push(p);
   }
