@@ -1208,6 +1208,8 @@ function resultText() {
 function advice() {
   const hs = humanSide(), me = P.turn, mine = isHumanTurn(), k = P.shrink;
   const turns = n => n === 1 ? 'this turn' : `within ${n} turns`;
+  // A hint that was asked for comes before everything else.
+  if (mine && hint && armed < 0) return [`Hint: ${NAME[TYPE_OF[P.b[hint.from]]]} from ${sqn(hint.from)} to ${sqn(hint.to)}${hint.why ? '. ' + hint.why : hint.shove ? ', a shove.' : '.'}`, false];
   const th = E.throne(P);
   if (th) {
     // th.left counts the turns the other side still has to knock the Crown off.
@@ -1233,7 +1235,6 @@ function advice() {
       if (k < RULES.maxShrink && RULES.crumbleEvery - P.quiet <= 4) return [`The edge is about to crumble under ${hs === null ? SIDE[me] + "'s" : 'your'} Crown. Step inward.`, true];
       if (E.fallThreat(P, crown, 1 - me)) return [`${poss(me)} Crown can be shoved off the edge next turn.`, true];
     }
-    if (hint) return [`Hint: ${NAME[TYPE_OF[P.b[hint.from]]]} from ${sqn(hint.from)} to ${sqn(hint.to)}${hint.shove ? ', a shove' : ''}.`, false];
     if (danger && k < RULES.maxShrink) {
       // Falling behind on getting pieces off the ring that is about to go?
       const left = RULES.crumbleEvery - P.quiet, myMoves = (left + 1) >> 1;
@@ -1842,6 +1843,26 @@ function undo() {
   maybeAI();
 }
 
+// A plain reason for a suggested move, read off what it changes on the board. '' when nothing simple stands out.
+function hintWhy(P0, m) {
+  const me = P0.turn, opp = 1 - me, Q = E.play(P0, m.m), names = list => list.map(sq => NAME[TYPE_OF[Q.b[sq]]]).join(' and ');
+  if (Q.winner === me) return 'It wins the game.';
+  if (m.fallSq >= 0 && SIDE_OF[m.fallCode] === opp) return `It knocks their ${NAME[TYPE_OF[m.fallCode]]} off.`;
+  const th0 = E.throne(P0), th1 = E.throne(Q);
+  if (th0 && th0.owner === opp && (!th1 || th1.owner !== opp)) return 'It knocks their Crown off the Throne.';
+  // pieces of mine that could be shoved off before the move and cannot be after it
+  const before = E.dangers(P0, me), after = new Set(E.dangers(Q, me));
+  const safeNow = before.filter(sq => sq === m.from ? !after.has(m.to) : P0.ids[sq] === Q.ids[sq] && !after.has(sq));
+  if (safeNow.length) return `It gets your ${safeNow.map(sq => NAME[TYPE_OF[P0.b[sq]]]).join(' and ')} out of danger.`;
+  if (th1 && th1.owner === me && !(th0 && th0.owner === me)) return 'It takes the Throne.';
+  const k = P0.shrink;
+  if (k < RULES.maxShrink && RULES.crumbleEvery - P0.quiet <= 10 && RING[m.from] === k && RING[m.to] > k) return 'It gets a piece off the ring that is about to crumble.';
+  // enemy pieces that this move newly threatens to shove off
+  const was = new Set(E.dangers(P0, opp)), now = E.dangers(Q, opp).filter(sq => !was.has(sq));
+  if (now.length) return `It threatens to shove their ${names(now)} off.`;
+  return '';
+}
+
 function askHint() {
   if (busy || over() || !isHumanTurn() || reviewAt !== null) return;
   const P0 = P;
@@ -1850,6 +1871,7 @@ function askHint() {
     if (P !== P0 || r.move < 0) return;
     sel = -1; legal = []; peek = false; armed = -1;
     hint = E.describe(P, r.move);
+    hint.why = hintWhy(P, hint);
     render();
     $('live').textContent = advice()[0];
   });
