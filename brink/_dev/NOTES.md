@@ -127,7 +127,15 @@ lesson wording are judged by the computer and by reading, not by watching player
 
 ## Backlog
 
-Nothing left that is clearly worth doing and can be checked here. What remains:
+The big pieces are done. What is left, most useful first:
+
+1. Check the search against a brute-force solver on small positions (a few pieces on the 3x3
+   board, where every line can be played out). The puzzles and the coach both lean on it.
+2. Widen a11y_test.js: the end-of-game state, phone size, the goals panel.
+3. A tidy-up pass over index.html (about 2,250 lines now): unused CSS, comments that have
+   drifted, anything a later reader would trip on. Behaviour must not change; run everything.
+4. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
+5. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
 
 Needs the site owner's say-so:
 - A link to the game from the site's home page (and a line on accessibility.html if wanted).
@@ -137,6 +145,10 @@ Cannot be done where this was built:
 - Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
 - Safari and Firefox.
 
-Small ideas, none pressing:
-- A written explanation for each puzzle's answer.
-- A lesson on sacrificing a Scout to restart the crumble count.
+When 1 to 5 are done, stop the scheduled task: after that it would only be churn.
+
+## Speed
+
+On the build machine the computer's moves took: Hard 9 ms typically (43 ms at worst), the rung
+below Expert 61 ms (525 ms at worst), a hint 22 ms (134 ms). A slow phone is perhaps five to
+eight times slower, and the thinking runs off the main thread, so nothing needed changing.
