@@ -136,6 +136,28 @@ async function newGame(pg) {
   ok(await turns(pg) === played + 1, 'and play carries on');
   await pg.context().close();
 
+  /* ---- the after-game coach ---- */
+  {
+    // A finished game in which Sun (the "player") looks one turn ahead and Moon four: Sun will have slipped somewhere.
+    const rand = rng(31); let G = E.initial(); const gm = [];
+    while (G.winner === E.NONE) { const r = E.think(G, G.turn === 0 ? { depth: 1, margin: 200, random: rand } : { depth: 4, margin: 0, random: rand }); gm.push(r.move); G = E.play(G, r.move); }
+    ok(G.winner === 1, 'test setup: the weaker side lost');
+    const saved = JSON.stringify({ mode: 'ai-sun', level: 'hard', sound: false, danger: true, moves: gm, counted: true, seen: true });
+    pg = await open(browser, null, `try { localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`);
+    ok(await pg.locator('#coachBtn').isVisible() && (await pg.textContent('#coachBtn')) === 'Find my biggest slip', 'after a game against the computer the coach is offered');
+    await pg.click('#coachBtn');
+    await pg.waitForFunction(() => document.getElementById('status').textContent.startsWith('Looking back'), null, { timeout: 60000 });
+    ok(/^Here is the slip/.test(await pg.textContent('#sub')), 'the coach opens the turn where the game slipped');
+    ok(await pg.locator('.tile.hint-from').count() === 1 && await pg.locator('.tile.hint-to').count() === 1, 'and outlines the stronger move');
+    const slipTurn = +(await pg.textContent('#status')).match(/turn (\d+)/)[1];
+    ok(slipTurn % 2 === 0, 'the slip is one of the player\u2019s own moves');
+    await pg.click('#rvDone'); await pg.waitForTimeout(150);
+    ok((await pg.textContent('#coachBtn')) === 'Show my biggest slip', 'the finding is kept for another look');
+    await pg.selectOption('#mode', 'pvp'); await pg.waitForTimeout(100);
+    ok(await pg.locator('#coachBtn').isHidden(), 'no coach for two-player games');
+    await pg.context().close();
+  }
+
   /* ---- lessons ---- */
   pg = await open(browser);
   ok(await pg.locator('#firstTime').isVisible(), 'first visit: the lessons are offered');

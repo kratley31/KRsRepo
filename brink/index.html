@@ -241,7 +241,7 @@ details summary{cursor:pointer;font-weight:700}
   <section class="card status-card" id="statusCard" aria-label="Game status">
     <div class="turn"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span><span class="thinking" id="thinking" hidden><i></i><i></i><i></i></span></div>
     <p class="sub" id="sub"></p>
-    <p class="again" id="again" hidden><button id="againBtn">Play again</button><button class="ghost" id="reviewBtn">Look back over the game</button></p>
+    <p class="again" id="again" hidden><button id="againBtn">Play again</button><button class="ghost" id="reviewBtn">Look back over the game</button><button class="ghost" id="coachBtn">Find my biggest slip</button></p>
     <div class="review-nav row" id="reviewNav" hidden>
       <button class="ghost" id="rvFirst" aria-label="Go to the start">Start</button>
       <button class="ghost" id="rvPrev" aria-label="Back one turn">&#9664; Back</button>
@@ -935,6 +935,7 @@ const START = E.initial();
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let coach = null;      // the after-game coach: null, { busy }, { none } or { t, better, loss } (the slip was the move played at turn t + 1)
 let reviewAt = null;       // looking back: the number of turns played in the position shown (null = the live game)
 let lesson = null;     // the lesson in progress, if any: { i, step, done, wait, oops, base }
 let stash = null;      // the real game, set aside while lessons run
@@ -1220,6 +1221,10 @@ function renderStatus() {
     $('turnDot').className = 'dot ' + (P.turn === SUN ? 'moon' : 'sun');     // who made the move being shown
     head = `Looking back: turn ${reviewAt} of ${hist.length}`;
     sub = reviewAt === 0 ? 'The starting position.' : logLines[reviewAt - 1].text + '.';
+    if (coach && coach.t === reviewAt) {
+      const lost = coach.loss > 5000 ? 'It decided the game.' : coach.loss >= 400 ? 'It cost a lot.' : 'It cost something.';
+      sub = `Here is the slip. You played ${logLines[coach.t].text.replace(/^(Sun|Moon) /, '')}. ${lost} The outlined move was stronger.`;
+    }
   } else if (lesson && lesson.kind === 'puzzle') {
     const z = PUZZLES[lesson.i];
     $('turnDot').hidden = false; $('turnDot').className = 'dot sun';
@@ -1298,6 +1303,10 @@ function renderStatus() {
   }
 
   $('again').hidden = !done;
+  const cb = $('coachBtn');
+  cb.hidden = mode === 'pvp';
+  cb.disabled = !!coach && (coach.busy || coach.none);
+  cb.textContent = !coach ? 'Find my biggest slip' : coach.busy ? 'Looking for it' : coach.none ? 'No clear slip found' : 'Show my biggest slip';
   $('statusCard').classList.toggle('over', done);
 }
 
@@ -1332,6 +1341,7 @@ function render() {
     const st = lessonStep(), from = st && st.sol && isHumanTurn() ? E.sqOf(st.sol[0]) : -1;
     hint = from < 0 ? null : { from: sel === from ? -1 : from, to: lesson.oops ? E.sqOf(st.sol[1]) : -1 };
   }
+  if (reviewAt !== null) hint = coach && coach.t === reviewAt ? coach.better : null;
   // Looking back: draw the earlier position, then put the live one straight back.
   const live = P;
   if (reviewAt !== null) P = reviewAt < hist.length ? hist[reviewAt] : live;
@@ -1350,6 +1360,41 @@ function reviewTo(n) {
   render();
   $('live').textContent = n === 0 ? 'The starting position.' : `Turn ${n}: ${logLines[n - 1].text}.`;
 }
+// After a game against the computer: go through the player's moves and find the one that gave away the most.
+// For each, compare the best move's worth with the worth of what was played, looking equally far ahead.
+async function findSlip() {
+  const hs = humanSide(), game = P;
+  if (hs === null || !over() || (coach && !coach.t && coach.t !== 0)) return;
+  if (coach) { showSlip(); return; }
+  coach = { busy: true }; render();
+  let worst = null;
+  for (let t = 0; t < hist.length; t++) {
+    const pos = hist[t];
+    if (pos.turn !== hs) continue;
+    const best = await ai.think(pos, { depth: 5, margin: 0, time: 3000 });
+    if (P !== game) { if (coach && coach.busy) coach = null; return; }   // the game changed meanwhile
+    if (best.move === moves[t]) continue;
+    const after = E.play(pos, moves[t]);
+    let worth;
+    if (after.winner !== NONE) worth = after.winner === hs ? E.MATE : after.winner === DRAW ? 0 : -E.MATE;
+    else {
+      const r = await ai.think(after, { depth: 4, margin: 0, time: 3000 });
+      if (P !== game) { if (coach && coach.busy) coach = null; return; }
+      worth = -r.best;
+    }
+    const loss = best.best - worth;
+    if (!worst || loss > worst.loss) { const d = E.describe(pos, best.move); worst = { t, loss, better: { from: d.from, to: d.to } }; }
+  }
+  coach = worst && worst.loss >= 150 ? worst : { none: true };
+  render();
+  if (!coach.none) showSlip();
+  else $('live').textContent = 'No clear slip found.';
+}
+function showSlip() {
+  reviewTo(coach.t);
+  $('live').textContent = $('sub').textContent;
+}
+
 function reviewDone() {
   if (reviewAt === null) return;
   reviewAt = null;
@@ -1406,7 +1451,7 @@ function effects(Q) {
 function commit(m) {
   const P0 = P, Q = E.play(P, m), L = Q.last;
   hist.push(P0); moves.push(m);
-  P = Q; sel = -1; legal = []; hint = null; peek = false; armed = -1;
+  P = Q; sel = -1; legal = []; hint = null; peek = false; armed = -1; coach = null;
   const line = describeMove(P0, Q);
   logLines.push(line); renderLog();
   seen = true;
@@ -1560,23 +1605,29 @@ const LESSONS = [
 /*PUZZLES-START*/
 const PUZZLES = [
   { n: 2, sol: ['d5','c6'], reply: ['b2','d4'], setup: {pieces:{b6:'MC',c6:'MS',d6:'MR',c5:'SR',d5:'SC',c4:'MX',f4:'SS',e3:'SR',b2:'MX',e2:'SX',f2:'SS'},shrink:1,quiet:3,braced:'d6'} },
-  { n: 2, sol: ['e4','d4'], reply: ['c6','e6'], setup: {pieces:{c6:'MR',e6:'MS',b5:'MX',c5:'MS',d5:'MC',e5:'MS',f5:'MX',c4:'SL',d4:'ML',e4:'SC',b3:'SX',c3:'SS',d3:'SX',b2:'SR',c2:'SS'},shrink:1,quiet:10} },
-  { n: 2, sol: ['d5','d4'], reply: ['b3','b4'], setup: {pieces:{d6:'MS',b5:'MX',c5:'ML',d5:'SC',c4:'SR',d4:'MS',b3:'MS',c3:'MC',d3:'ML',e3:'SS',f3:'SS',b2:'SX',c2:'SL',e2:'SS',f2:'SR'},shrink:1,quiet:8} },
-  { n: 2, sol: ['e4','d4'], reply: ['c6','d5'], setup: {pieces:{c6:'MX',d6:'MX',e6:'MC',b5:'MR',c5:'MS',d5:'MS',e5:'MR',b4:'SS',d4:'SX',e4:'SC',f4:'MS',c3:'SX',e3:'SL',c2:'SR',d2:'SS',e2:'SS'},shrink:1} },
-  { n: 2, sol: ['d5','d4'], reply: ['b4','b5'], setup: {pieces:{b6:'MR',c6:'MX',d6:'ML',e6:'MX',c5:'ML',d5:'SC',e5:'MS',b4:'MS',d4:'MC',e4:'SS',f4:'MR',b3:'SX',c3:'SR',e3:'SS',f3:'SX',d2:'SL',e2:'SR'},shrink:1} },
-  { n: 2, sol: ['d5','d4'], reply: ['c5','d6'], setup: {pieces:{d7:'MS',a6:'MX',c6:'MR',d6:'MS',e6:'MR',b5:'MS',c5:'MC',d5:'SC',e5:'ML',c4:'ML',d4:'MX',b3:'SX',c3:'SL',f3:'SS',c2:'SS',d2:'SS',f2:'SR',a1:'SL',b1:'SX',c1:'SR'},quiet:19} },
-  { n: 2, sol: ['f4','f5'], reply: ['c5','a3'], setup: {pieces:{e7:'MS',c6:'MR',d6:'MR',f6:'MC',b5:'ML',c5:'MX',e5:'ML',f5:'SL',c4:'SX',d4:'SC',e4:'MS',f4:'SR',b3:'SS',c3:'SR',d3:'SS',e3:'MS',f3:'SX',d2:'SS',g1:'SL'},quiet:17} },
+  { n: 2, sol: ['d5','d4'], reply: ['f2','f6'], setup: {pieces:{d6:'MS',d5:'SC',e4:'SX',c3:'SR',b2:'MC',f2:'MR'},shrink:1,quiet:8} },
+  { n: 2, sol: ['c4','d4'], reply: ['e4','d3'], setup: {pieces:{b5:'SL',c5:'SL',f5:'SR',b4:'ML',c4:'SC',d4:'MC',b3:'SS',e3:'SX',e2:'SX',f2:'SR'},shrink:1,quiet:7} },
+  { n: 2, sol: ['e4','d4'], reply: ['d5','e5'], setup: {pieces:{b6:'SS',d6:'MC',c5:'SR',d5:'MS',e4:'SC',b2:'SR',f2:'SS'},shrink:1,quiet:7} },
+  { n: 2, sol: ['c5','d4'], reply: ['f5','f4'], setup: {pieces:{e6:'SS',b5:'MS',c5:'SC',e5:'MR',f5:'MR',d4:'SX',e4:'SL',f4:'MC',b3:'SL',b2:'SR',c2:'SR'},shrink:1,quiet:2,braced:'e5'} },
+  { n: 2, sol: ['d3','c3'], reply: ['c4','d4'], setup: {pieces:{c6:'SX',d6:'MS',e6:'MR',c4:'MR',d4:'SC',c3:'MC',d3:'SR',f3:'ML',b2:'SS',d2:'SL',e2:'SR'},shrink:1,quiet:3,h0:1,braced:'c4'} },
+  { n: 2, sol: ['d4','c5'], reply: ['e4','e5'], setup: {pieces:{d6:'MS',e6:'SL',c5:'MC',d5:'SX',d4:'SC',e4:'MR',b3:'SS',d3:'SR',b2:'SS',c2:'SX',d2:'SR',e2:'SS'},shrink:1,quiet:13,h0:1} },
+  { n: 2, sol: ['f3','e3'], reply: ['d3','b3'], setup: {pieces:{b6:'SR',c6:'MR',e6:'MS',b5:'MX',d5:'MC',e5:'MR',c4:'MS',d4:'SC',e4:'MX',b3:'SS',e3:'ML',f3:'SR',e2:'SS',f2:'SS'},shrink:1} },
+  { n: 2, sol: ['e3','d3'], reply: ['d5','e5'], setup: {pieces:{f7:'MS',d6:'SS',d5:'MR',c4:'SX',d4:'SC',e4:'MC',f4:'SX',c3:'SS',e3:'SR',b2:'SL',c2:'SR'},quiet:19} },
   { n: 2, sol: ['b3','b5'], reply: ['c6','c7'], setup: {pieces:{c7:'ML',e7:'MS',f7:'MX',c6:'MR',d6:'SS',e6:'SC',a5:'MC',b5:'SX',c5:'SX',d5:'MX',e5:'SR',d4:'SL',b3:'SR',e3:'SS',b2:'MS',c2:'SL',a1:'MR'},quiet:18} },
-  { n: 2, sol: ['d3','c3'], reply: ['d5','d4'], setup: {pieces:{b6:'MS',c6:'MX',f6:'MX',b5:'ML',c5:'SL',d5:'MS',e5:'MR',b4:'SS',c4:'SC',d4:'MS',e4:'SX',f4:'MR',c3:'MC',d3:'SR',e3:'ML',f3:'SS',f2:'SR',b1:'SS',f1:'SX'},quiet:17} },
-  { n: 2, sol: ['c4','d4'], reply: ['c5','b5'], setup: {pieces:{d6:'MS',c5:'MC',d5:'MX',e5:'MR',b4:'MS',c4:'SC',e4:'MS',c3:'SX',d3:'SS',e3:'SS',f3:'SX',c2:'SR'},shrink:1,braced:'c5'} },
-  { n: 2, sol: ['d3','d4'], reply: ['e3','f3'], setup: {pieces:{b6:'MS',c6:'MR',e6:'MR',b5:'SR',c5:'ML',d5:'MS',f5:'MS',c4:'SL',e4:'ML',c3:'SX',d3:'SC',e3:'MC',f3:'SS',c2:'SR',d2:'SS',e2:'SX',f2:'SS'},shrink:1} },
-  { n: 2, sol: ['c5','d4'], reply: ['c6','c5'], setup: {pieces:{b7:'MX',e7:'MS',c6:'MR',d6:'ML',e6:'MX',c5:'SC',d5:'SS',e5:'MR',a4:'MS',c4:'SR',e4:'MC',f4:'SX',c3:'SR',d3:'SL',e3:'MS',a2:'SS',b2:'SX',c2:'SS',a1:'SL'},quiet:19,braced:'e4'} },
-  { n: 3, sol: ['c4','c3'], reply: ['c2','b2'], setup: {pieces:{d6:'MS',c5:'ML',d5:'MX',c4:'SR',d4:'MS',e4:'SC',b3:'MS',c3:'MC',d3:'ML',e3:'SS',f3:'SS',b2:'SX',c2:'SL',e2:'SS',f2:'SR'},shrink:1,quiet:6} },
-  { n: 3, sol: ['d4','e4'], reply: ['f4','f3'], setup: {pieces:{c6:'MR',c5:'SS',e5:'MS',f5:'MS',b4:'SL',c4:'SC',d4:'SR',e4:'MC',f4:'MS',b3:'SX',c3:'SX',d3:'SS',e3:'SL',f3:'SS',e2:'SR'},shrink:1,quiet:1} },
+  { n: 2, sol: ['f4','f5'], reply: ['c5','a3'], setup: {pieces:{e7:'MS',c6:'MR',d6:'MR',f6:'MC',b5:'ML',c5:'MX',e5:'ML',f5:'SL',c4:'SX',d4:'SC',e4:'MS',f4:'SR',b3:'SS',c3:'SR',d3:'SS',e3:'MS',f3:'SX',d2:'SS',g1:'SL'},quiet:17} },
+  { n: 2, sol: ['a1','c3'], reply: ['e6','f6'], setup: {pieces:{g7:'ML',a6:'MX',c6:'MR',d6:'MS',e6:'MR',c5:'MS',d5:'ML',e5:'MX',c4:'SS',d4:'SC',e4:'MS',d3:'SX',e3:'MC',b2:'SR',c2:'SX',d2:'SS',f2:'SL',a1:'SL',e1:'SR',g1:'SS'},quiet:19} },
+  { n: 3, sol: ['c3','c5'], reply: ['c6','d6'], setup: {pieces:{b6:'SS',c5:'MC',d5:'MS',e4:'SC',c3:'SR',b2:'SR',f2:'SS'},shrink:1,quiet:5} },
+  { n: 3, sol: ['d3','c3'], reply: ['b3','c4'], setup: {pieces:{b6:'MR',d6:'SL',c5:'MR',e4:'SX',c3:'MC',d3:'SC',e3:'SR',f2:'SS'},shrink:1,braced:'b6'} },
+  { n: 3, sol: ['c5','d4'], reply: ['d3','d2'], setup: {pieces:{f6:'SR',c5:'SC',d5:'SX',c4:'SL',d4:'MC',b3:'SR',c3:'SX',d3:'MR'},shrink:1,quiet:15} },
+  { n: 3, sol: ['e4','e3'], reply: ['e2','f2'], setup: {pieces:{d6:'SL',e4:'SC',c3:'SR',d3:'SR',e3:'MC',f3:'MR',b2:'SS',f2:'SS'},shrink:1,quiet:5} },
   { n: 3, sol: ['d5','c4'], reply: ['b3','b2'], setup: {pieces:{c6:'SR',b5:'SL',c5:'SX',d5:'SC',e5:'SX',c4:'MC',d4:'MR',e4:'SR',e3:'SS'},shrink:1,quiet:15,braced:'d4'} },
-  { n: 3, sol: ['e4','d5'], reply: ['c6','b6'], setup: {pieces:{d6:'MS',e6:'MR',c5:'SR',d5:'MC',c4:'MX',e4:'SC',f4:'SS',e3:'SR',b2:'MX',e2:'SX',f2:'SS'},shrink:1,quiet:1} },
-  { n: 3, sol: ['e3','d4'], reply: ['d5','e5'], setup: {pieces:{d6:'SX',d5:'MC',b4:'SS',c4:'SL',d4:'MX',e4:'SR',b3:'MR',d3:'SS',e3:'SC',f3:'MR',d2:'SR',e2:'SS'},shrink:1,quiet:1,braced:'d5'} },
+  { n: 3, sol: ['d4','d5'], reply: ['c4','b3'], setup: {pieces:{d6:'MS',e6:'SS',b5:'MS',c5:'MC',d5:'SS',e5:'MR',c4:'MX',d4:'SR',e4:'MX',c3:'SR',e3:'SC',b2:'SS',f2:'SX'},shrink:1,quiet:9,braced:'c4'} },
+  { n: 3, sol: ['d5','e5'], reply: ['f5','f6'], setup: {pieces:{d6:'MS',c5:'MS',d5:'SR',e5:'MC',c4:'MX',c3:'SC',d3:'ML',f3:'SX',b2:'SS',f2:'MS'},shrink:1,quiet:3} },
+  { n: 3, sol: ['e4','d4'], reply: ['c5','c4'], setup: {pieces:{c6:'SX',d6:'MS',e6:'MR',c5:'MR',d4:'MC',e4:'SC',d3:'SR',f3:'ML',b2:'SS',d2:'SL',e2:'SR'},shrink:1,quiet:1} },
   { n: 3, sol: ['c4','c5'], reply: ['c6','b5'], setup: {pieces:{e6:'MS',b5:'SS',c5:'MC',d5:'MX',e5:'MS',f5:'MR',c4:'SC',d4:'SL',e4:'ML',f4:'MX',c3:'SS',e3:'SS',f3:'SX',d2:'SR'},shrink:1,quiet:6} },
+  { n: 3, sol: ['g1','b1'], reply: ['a1','b2'], setup: {pieces:{b7:'MS',b6:'SC',f6:'MX',c5:'MS',d5:'MR',e5:'MS',f5:'SS',c4:'ML',f4:'MR',b3:'SL',c3:'SX',d3:'ML',e3:'SS',b1:'MC',g1:'SR'},quiet:15,braced:'c4'} },
+  { n: 3, sol: ['f1','c1'], reply: ['b1','c2'], setup: {pieces:{g7:'MX',a6:'MX',c6:'MS',f6:'SX',g6:'MS',a5:'SS',g5:'MR',d4:'SS',e4:'MR',c3:'SL',d3:'SC',e3:'SS',b2:'SR',e2:'SX',c1:'MC',f1:'SR'},quiet:2,braced:'g5'} },
+  { n: 3, sol: ['e2','b5'], reply: ['a6','b7'], setup: {pieces:{c7:'ML',e7:'MS',f7:'MX',c6:'MR',d6:'SS',e6:'SC',b5:'MC',c5:'SX',d5:'MX',e5:'SR',d4:'SL',b3:'SR',e3:'SS',b2:'MS',c2:'SL',e2:'SX',a1:'MR'},quiet:16} },
 ];
 /*PUZZLES-END*/
 const lessonStep = () => lesson && lesson.kind === 'lesson' ? LESSONS[lesson.i].steps[lesson.step] : null;
@@ -1709,7 +1760,7 @@ function lessonTile(sq) {
 }
 
 function newGame() {
-  cancelAI(); reviewAt = null;
+  cancelAI(); reviewAt = null; coach = null;
   P = E.initial(); hist = []; moves = []; logLines = [];
   sel = -1; legal = []; hint = null; peek = false; armed = -1; counted = false;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
@@ -1720,7 +1771,7 @@ function newGame() {
 
 function undo() {
   if (!hist.length) return;
-  cancelAI(); reviewAt = null;
+  cancelAI(); reviewAt = null; coach = null;
   // Step back one move; against the computer, keep going until it is the player's turn again.
   do { P = hist.pop(); moves.pop(); logLines.pop(); } while (hist.length && !isHumanTurn());
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
@@ -1780,6 +1831,7 @@ $('undoBtn').onclick = undo;
 $('hintBtn').onclick = askHint;
 $('againBtn').onclick = newGame;
 $('reviewBtn').onclick = () => reviewTo(hist.length - 1);
+$('coachBtn').onclick = findSlip;
 $('rvFirst').onclick = () => reviewTo(0);
 $('rvPrev').onclick = () => reviewTo(reviewAt - 1);
 $('rvNext').onclick = () => reviewTo(reviewAt + 1);
@@ -1811,7 +1863,7 @@ $('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (so
 $('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
 $('level').onchange = e => { level = e.target.value; renderControls(); save(); };
 $('mode').onchange = e => {
-  cancelAI(); reviewAt = null;
+  cancelAI(); reviewAt = null; coach = null;
   mode = e.target.value; sel = -1; legal = []; hint = null; peek = false; armed = -1;
   const f = humanSide() === MOON;
   if (f !== flip) { flip = f; buildTiles(); }

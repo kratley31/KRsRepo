@@ -68,14 +68,21 @@ if (process.argv[2] === 'pick') {
   const all = [];
   for (const f of process.argv.slice(3)) for (const l of fs.readFileSync(f, 'utf8').split('\n')) if (l.trim()) all.push(JSON.parse(l));
   const seen = new Set(), uniq = all.filter(p => { const k = JSON.stringify(p.spec.pieces); if (seen.has(k)) return false; seen.add(k); return true; });
-  // Easier first: fewer moves, then a key move that knocks something off, then a shove, then a quiet move.
-  const score = p => p.n * 100 + (p.kind === 'fall' ? 0 : p.kind === 'shove' ? 20 : 40) + Math.min(30, p.others);
+  // Easier first: fewer moves, then fewer pieces to take in, then a key move that knocks something off,
+  // then a shove, then a quiet move.
+  const count = p => Object.keys(p.spec.pieces).length;
+  const score = p => p.n * 100 + count(p) * 3 + (p.kind === 'fall' ? 0 : p.kind === 'shove' ? 10 : 20);
+  // Keep the set varied. Most positions the computer finds are "step your Crown onto the Throne", so those
+  // are capped hard, and every kind of key move (which piece, and whether it is about the Throne) gets a share.
+  const from = p => p.line[0].slice(0, 2), to = p => p.line[0].slice(2);
+  const kind = p => p.n + p.spec.pieces[from(p)][1] + (to(p) === 'd4' ? 'T' : '') + (p.turns % 2 ? 'c' : 't');
+  const cap = k => k === '2CTt' ? 4 : k[1] === 'C' ? 2 : 3;
   uniq.sort((a, b) => score(a) - score(b));
-  const want = { 2: +process.env.TWO || 16, 3: +process.env.THREE || 6 }, got = { 2: 0, 3: 0 }, out = [], perKind = {};
+  const want = { 2: +process.env.TWO || 14, 3: +process.env.THREE || 12 }, got = { 2: 0, 3: 0 }, out = [], perKind = {};
   for (const p of uniq) {
-    const kk = p.n + p.kind + (p.spec.shrink || 0);
-    if (got[p.n] >= want[p.n] || (perKind[kk] || 0) >= 4) continue;        // keep the set varied
-    perKind[kk] = (perKind[kk] || 0) + 1; got[p.n]++; out.push(p);
+    const k = kind(p);
+    if (got[p.n] >= want[p.n] || (perKind[k] || 0) >= cap(k) || count(p) > 20) continue;
+    perKind[k] = (perKind[k] || 0) + 1; got[p.n]++; out.push(p);
   }
   out.sort((a, b) => score(a) - score(b));
   console.error(`candidates: ${uniq.length}; picked ${out.length} (${got[2]} in two moves, ${got[3]} in three)`);

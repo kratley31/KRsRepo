@@ -12,7 +12,9 @@ with an underscore, so nothing here appears on the live site.
 - `engine_test.js`: random games checking that the engine's bookkeeping stays consistent.
 - `rules_test.js`: hand-built positions, one per rule.
 - `ui_test.js`: plays whole games in a headless browser by clicking, plus feature checks.
+- `puzzles_test.js`: proves every shipped puzzle has one answer and that it works.
 - `match.js`: computer-vs-computer matches for balance and for trying rule changes.
+- `make_puzzles.js`: finds new puzzles (see the log below).
 
 ## The rules as shipped, and why
 
@@ -57,10 +59,18 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Looking back: press a move in the log (or "Look back over the game" at the end) to see earlier
   positions; Start / Back / Forward / Done, or the arrow keys. render() draws hist[reviewAt]
   and puts the live position straight back, so the game itself is never touched.
+- Puzzles: 24 positions from computer games where exactly one first move forces a win in two
+  or three moves. `make_puzzles.js <seed> <games>` finds and proves them (slow: it took four
+  processes about 40 minutes to find 86); `make_puzzles.js pick files...` chooses a varied set
+  and writes it into index.html between the PUZZLES markers. `puzzles_test.js` re-proves each
+  one. Most raw finds are "step the Crown onto the Throne", so the picker caps those at four.
+- After-game coach: "Find my biggest slip" compares each of the player's moves with the best
+  move at equal depth (5 turns) and opens the worst one in look-back with the better move
+  outlined. Only for games against the computer.
 
 ## Backlog (most valuable first)
 
-1. Puzzles: win in two, generated from computer games.
-2. Share a game as a link.
-3. Measure Expert at its real setting; look at the 54% first-move edge.
-4. Installable on a phone home screen.
+1. Share a game as a link.
+2. Measure Expert at its real setting; look at the 54% first-move edge.
+3. Installable on a phone home screen.
+4. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
