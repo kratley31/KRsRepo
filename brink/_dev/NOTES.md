@@ -54,11 +54,13 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Eleven interactive lessons on the real board (LESSONS in index.html). Each step has a `want`
   test and a `sol` move; ui_test.js plays every lesson through its `sol` moves. The game in
   progress is set aside while lessons run and comes back on exit.
+- Looking back: press a move in the log (or "Look back over the game" at the end) to see earlier
+  positions; Start / Back / Forward / Done, or the arrow keys. render() draws hist[reviewAt]
+  and puts the live position straight back, so the game itself is never touched.
 
 ## Backlog (most valuable first)
 
-1. Step back and forward through a finished game.
-2. Puzzles: win in two, generated from computer games.
-3. Share a game as a link.
-4. Measure Expert at its real setting; look at the 54% first-move edge.
-5. Installable on a phone home screen.
+1. Puzzles: win in two, generated from computer games.
+2. Share a game as a link.
+3. Measure Expert at its real setting; look at the 54% first-move edge.
+4. Installable on a phone home screen.

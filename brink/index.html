@@ -214,6 +214,14 @@ details summary{cursor:pointer;font-weight:700}
 .diagram i.me{background:var(--sun-ink)}
 .log{max-height:200px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:8px 0 0;padding-left:34px}
 .log li.fall{color:var(--shove);font-weight:700}
+.log li button{all:unset;cursor:pointer;display:block;width:100%;border-radius:4px}
+.log li button:hover{background:var(--line)}
+.log li button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.log li.at button{background:var(--last)}
+.review-nav{margin:10px 0 2px}
+.review-nav button{flex:1 1 auto;white-space:nowrap;min-height:36px;padding:6px 10px}
+.status-card.review{border-color:var(--muted)}
+.again{display:flex;gap:8px;flex-wrap:wrap}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
   .tile.shaky{outline:2px dashed var(--shove);outline-offset:-4px}
@@ -230,7 +238,13 @@ details summary{cursor:pointer;font-weight:700}
   <section class="card status-card" id="statusCard" aria-label="Game status">
     <div class="turn"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span><span class="thinking" id="thinking" hidden><i></i><i></i><i></i></span></div>
     <p class="sub" id="sub"></p>
-    <p class="again" id="again" hidden><button id="againBtn">Play again</button></p>
+    <p class="again" id="again" hidden><button id="againBtn">Play again</button><button class="ghost" id="reviewBtn">Look back over the game</button></p>
+    <div class="review-nav row" id="reviewNav" hidden>
+      <button class="ghost" id="rvFirst" aria-label="Go to the start">Start</button>
+      <button class="ghost" id="rvPrev" aria-label="Back one turn">&#9664; Back</button>
+      <button class="ghost" id="rvNext" aria-label="Forward one turn">Forward &#9654;</button>
+      <button id="rvDone">Done</button>
+    </div>
     <p class="firsttime" id="firstTime" hidden>New to Brink? <button class="linkish" id="learnBtn2">Take the short lessons</button></p>
     <div class="lesson-nav row" id="lessonNav" hidden>
       <button class="ghost" id="lsBack">Back</button>
@@ -320,8 +334,9 @@ details summary{cursor:pointer;font-weight:700}
       </details>
     </section>
     <section class="card">
-      <details>
+      <details id="logBox">
         <summary>Move log</summary>
+        <p class="record" style="margin-top:6px">Press a move to see the board as it was then.</p>
         <ol class="log" id="log"></ol>
       </details>
     </section>
@@ -908,6 +923,7 @@ const START = E.initial();
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let reviewAt = null;       // looking back: the number of turns played in the position shown (null = the live game)
 let lesson = null;     // the lesson in progress, if any: { i, step, done, wait, oops, base }
 let stash = null;      // the real game, set aside while lessons run
 let seen = false, lessonAt = 0;
@@ -1044,7 +1060,7 @@ function buildTiles() {
 }
 
 function dangerSet() {
-  if ((!danger && !lesson) || over() || !isHumanTurn()) return new Set();
+  if ((!danger && !lesson) || reviewAt !== null || over() || !isHumanTurn()) return new Set();
   return new Set(E.dangers(P, P.turn));
 }
 
@@ -1184,9 +1200,14 @@ function advice() {
 }
 
 function renderStatus() {
-  const done = over() && !lesson, hs = humanSide(), mine = isHumanTurn(), k = P.shrink;
+  const done = over() && !lesson && reviewAt === null, hs = humanSide(), mine = isHumanTurn(), k = P.shrink;
   let head, sub, alert = false;
-  if (lesson) {
+  if (reviewAt !== null) {
+    $('turnDot').hidden = reviewAt === 0;
+    $('turnDot').className = 'dot ' + (P.turn === SUN ? 'moon' : 'sun');     // who made the move being shown
+    head = `Looking back: turn ${reviewAt} of ${hist.length}`;
+    sub = reviewAt === 0 ? 'The starting position.' : logLines[reviewAt - 1].text + '.';
+  } else if (lesson) {
     const L = LESSONS[lesson.i], st = lessonStep();
     $('turnDot').hidden = false; $('turnDot').className = 'dot sun';
     head = `Lesson ${lesson.i + 1} of ${LESSONS.length}: ${L.title}`;
@@ -1204,14 +1225,17 @@ function renderStatus() {
     [sub, alert] = advice();
   }
   $('status').textContent = head;
-  $('thinking').hidden = done || mine || !!lesson;
+  $('thinking').hidden = done || mine || !!lesson || reviewAt !== null;
   $('sub').textContent = sub; $('sub').classList.toggle('alert', alert && !done);
   $('statusCard').classList.toggle('lesson', !!lesson);
   $('statusCard').dataset.sol = lesson && !lesson.done && !lesson.wait && lessonStep() && lessonStep().sol ? lessonStep().sol.join(',') : '';
   $('lessonNav').hidden = !lesson;
+  $('reviewNav').hidden = reviewAt === null;
+  $('statusCard').classList.toggle('review', reviewAt !== null);
+  if (reviewAt !== null) { $('rvFirst').disabled = $('rvPrev').disabled = reviewAt === 0; $('rvNext').disabled = reviewAt >= hist.length; }
   document.body.classList.toggle('in-lesson', !!lesson);
   $('stagebar').hidden = !!lesson && !LESSONS[lesson.i].clock;       // the countdown only matters in one lesson
-  $('firstTime').hidden = !!lesson || seen;
+  $('firstTime').hidden = !!lesson || seen || reviewAt !== null;
   $('fallen').hidden = !!lesson;
   if (lesson) {
     const last = lesson.i === LESSONS.length - 1;
@@ -1255,7 +1279,7 @@ function renderStatus() {
 function renderControls() {
   $('controlsCard').hidden = !!lesson;
   $('undoBtn').disabled = !hist.length;
-  $('hintBtn').disabled = over() || busy || !isHumanTurn();
+  $('hintBtn').disabled = over() || busy || !isHumanTurn() || reviewAt !== null;
   $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
   $('soundBtn').title = sound ? 'Sound is on' : 'Sound is off';
   $('level').disabled = mode === 'pvp';
@@ -1266,7 +1290,12 @@ function renderControls() {
 
 function renderLog() {
   const ol = $('log'); ol.textContent = '';
-  for (const l of logLines) { const li = document.createElement('li'); li.textContent = l.text; if (l.loud) li.className = 'fall'; ol.appendChild(li); }
+  logLines.forEach((l, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = l.text; b.dataset.turn = i + 1;
+    if (l.loud) li.className = 'fall';
+    li.appendChild(b); ol.appendChild(li);
+  });
   ol.scrollTop = ol.scrollHeight;
 }
 
@@ -1277,7 +1306,29 @@ function render() {
     const st = lessonStep(), from = st && st.sol && isHumanTurn() ? E.sqOf(st.sol[0]) : -1;
     hint = from < 0 ? null : { from: sel === from ? -1 : from, to: lesson.oops ? E.sqOf(st.sol[1]) : -1 };
   }
-  renderTiles(); renderPieces(); renderStatus(); renderControls();
+  // Looking back: draw the earlier position, then put the live one straight back.
+  const live = P;
+  if (reviewAt !== null) P = reviewAt < hist.length ? hist[reviewAt] : live;
+  try { renderTiles(); renderPieces(); renderStatus(); }
+  finally { P = live; }
+  renderControls();
+  const lis = $('log').children;
+  for (let i = 0; i < lis.length; i++) lis[i].classList.toggle('at', reviewAt !== null && i === reviewAt - 1);
+}
+
+/* ================= looking back over the game ================= */
+function reviewTo(n) {
+  if (lesson) return;
+  n = Math.max(0, Math.min(hist.length, n));
+  reviewAt = n; sel = -1; legal = []; hint = null; peek = false; armed = -1;
+  render();
+  $('live').textContent = n === 0 ? 'The starting position.' : `Turn ${n}: ${logLines[n - 1].text}.`;
+}
+function reviewDone() {
+  if (reviewAt === null) return;
+  reviewAt = null;
+  render();
+  $('live').textContent = 'Back to the game.';
 }
 
 /* ================= shove preview ================= */
@@ -1384,6 +1435,7 @@ function select(sq) {
 }
 
 function onTile(sq) {
+  if (reviewAt !== null) return;                        // looking back: the board is not live
   if (lesson) { lessonTile(sq); return; }
   if (busy || over() || !isHumanTurn()) return;
   if (sel >= 0 && !peek) {
@@ -1491,7 +1543,7 @@ function openLesson(i) {
   $('live').textContent = `Lesson ${i + 1}: ${LESSONS[i].title}. ${LESSONS[i].steps[0].say}`;
 }
 function startLessons() {
-  cancelAI();
+  cancelAI(); reviewAt = null;
   if (!lesson) {
     stash = { P, flip };
     if (flip) { flip = false; buildTiles(); }
@@ -1553,7 +1605,7 @@ function lessonTile(sq) {
 }
 
 function newGame() {
-  cancelAI();
+  cancelAI(); reviewAt = null;
   P = E.initial(); hist = []; moves = []; logLines = [];
   sel = -1; legal = []; hint = null; peek = false; armed = -1; counted = false;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
@@ -1564,7 +1616,7 @@ function newGame() {
 
 function undo() {
   if (!hist.length) return;
-  cancelAI();
+  cancelAI(); reviewAt = null;
   // Step back one move; against the computer, keep going until it is the player's turn again.
   do { P = hist.pop(); moves.pop(); logLines.pop(); } while (hist.length && !isHumanTurn());
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
@@ -1574,7 +1626,7 @@ function undo() {
 }
 
 function askHint() {
-  if (busy || over() || !isHumanTurn()) return;
+  if (busy || over() || !isHumanTurn() || reviewAt !== null) return;
   const P0 = P;
   $('hintBtn').disabled = true;
   ai.think(P, { depth: 5, margin: 0, time: 1500 }).then(r => {
@@ -1623,6 +1675,19 @@ $('newBtn').onclick = () => {
 $('undoBtn').onclick = undo;
 $('hintBtn').onclick = askHint;
 $('againBtn').onclick = newGame;
+$('reviewBtn').onclick = () => reviewTo(hist.length - 1);
+$('rvFirst').onclick = () => reviewTo(0);
+$('rvPrev').onclick = () => reviewTo(reviewAt - 1);
+$('rvNext').onclick = () => reviewTo(reviewAt + 1);
+$('rvDone').onclick = reviewDone;
+$('log').addEventListener('click', e => { const b = e.target.closest('button'); if (b) reviewTo(+b.dataset.turn); });
+// Left and right arrows step through the game while looking back (the board keeps its own arrow keys).
+document.addEventListener('keydown', e => {
+  if (reviewAt === null || e.target.closest('.tiles, select, input')) return;
+  if (e.key === 'ArrowLeft') { reviewTo(reviewAt - 1); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { reviewTo(reviewAt + 1); e.preventDefault(); }
+  else if (e.key === 'Escape') reviewDone();
+});
 $('learnBtn').onclick = startLessons;
 $('learnBtn2').onclick = startLessons;
 $('lsExit').onclick = () => exitLessons(false);
@@ -1636,7 +1701,7 @@ $('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (so
 $('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
 $('level').onchange = e => { level = e.target.value; renderControls(); save(); };
 $('mode').onchange = e => {
-  cancelAI();
+  cancelAI(); reviewAt = null;
   mode = e.target.value; sel = -1; legal = []; hint = null; peek = false; armed = -1;
   const f = humanSide() === MOON;
   if (f !== flip) { flip = f; buildTiles(); }

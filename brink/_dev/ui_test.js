@@ -67,7 +67,7 @@ async function newGame(pg) {
     }
     ok(!stuck && await gameOver(pg), `${mode}/${level}: a whole game can be played to the end by clicking`);
     ok((await pg.textContent('#sub')).length > 5, `${mode}/${level}: the result is explained`);
-    ok(await pg.locator('#againBtn').isVisible(), `${mode}/${level}: Play again is offered`);
+    ok(await pg.locator('#againBtn').isVisible() && await pg.locator('#reviewBtn').isVisible(), `${mode}/${level}: Play again and Look back are offered`);
     if (mode !== 'pvp') ok(/Against \w+: \d+ won, \d+ lost/.test(await pg.textContent('#record')), `${mode}/${level}: the result is added to the record`);
   }
   // take back after the end, and reload
@@ -107,6 +107,33 @@ async function newGame(pg) {
   await pg.click('#soundBtn');
   await pg.reload(); await pg.waitForTimeout(300);
   ok(await pg.getAttribute('#soundBtn', 'aria-pressed') === 'false', 'the sound setting is remembered');
+  await pg.context().close();
+
+  /* ---- looking back over a game ---- */
+  pg = await open(browser);
+  await pg.selectOption('#mode', 'pvp');
+  for (const [f, t] of [[38, 31], [10, 17], [44, 37], [2, 9]]) await move(pg, f, t);     // four quiet-ish opening moves
+  const played = await turns(pg), liveStatus = await pg.textContent('#status');
+  ok(played === 4, 'test setup: four turns played');
+  await pg.evaluate(() => { document.getElementById('logBox').open = true; });
+  await pg.locator('#log li button').nth(1).click(); await pg.waitForTimeout(350);
+  ok((await pg.textContent('#status')) === 'Looking back: turn 2 of 4' && await pg.locator('#reviewNav').isVisible(), 'pressing a move in the log shows that turn');
+  const posAt = async () => (await pg.$$eval('.piece', els => els.map(e => e.style.getPropertyValue('--r') + e.style.getPropertyValue('--c')).sort().join(' ')));
+  const at2 = await posAt();
+  await pg.click('#rvNext'); await pg.waitForTimeout(350);
+  ok((await pg.textContent('#status')).includes('turn 3 of 4') && (await posAt()) !== at2, 'Forward steps one turn and the pieces move');
+  await pg.click('#rvPrev'); await pg.waitForTimeout(350);
+  ok((await posAt()) === at2, 'Back returns to the same position');
+  await pg.click('#rvFirst'); await pg.waitForTimeout(350);
+  ok((await pg.textContent('#sub')).startsWith('The starting position') && await pg.locator('#rvPrev').isDisabled(), 'Start shows the opening position');
+  await tile(pg, 38).click({ force: true }); await pg.waitForTimeout(100);
+  ok(await pg.locator('.mark').count() === 0 && await turns(pg) === played, 'the board cannot be changed while looking back');
+  await pg.locator('#rvNext').focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(300);
+  ok((await pg.textContent('#status')).includes('turn 1 of 4'), 'arrow keys step through as well');
+  await pg.click('#rvDone'); await pg.waitForTimeout(300);
+  ok((await pg.textContent('#status')) === liveStatus && !(await pg.locator('#reviewNav').isVisible()) && await turns(pg) === played, 'Done returns to the game exactly as it was');
+  await move(pg, 37, 30);
+  ok(await turns(pg) === played + 1, 'and play carries on');
   await pg.context().close();
 
   /* ---- lessons ---- */
