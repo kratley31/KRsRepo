@@ -1,0 +1,151 @@
+// Drives the real page in a headless browser: plays whole games by clicking, and checks the interface features.
+// Needs Playwright with Chromium (npm i playwright). Run: node ui_test.js
+const { chromium, devices } = require('playwright');
+const { PAGE_URL, rng } = require('./load.js');
+
+let pass = 0, fail = 0;
+const ok = (cond, name) => { if (cond) pass++; else { fail++; console.log('FAIL:', name); } };
+const errs = [];
+
+async function open(browser, opts, init) {
+  const ctx = await browser.newContext(opts || { viewport: { width: 1100, height: 800 } });
+  if (init) await ctx.addInitScript(init);
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errs.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await pg.goto(PAGE_URL);
+  await pg.waitForTimeout(300);
+  return pg;
+}
+const idle = pg => pg.waitForFunction(() => document.getElementById('thinking').hidden, null, { timeout: 20000 });
+const tile = (pg, sq) => pg.locator(`.tile[data-sq="${sq}"]`);
+const turns = pg => pg.locator('#log li').count();
+const gameOver = async pg => (await pg.locator('#statusCard.over').count()) > 0;
+async function move(pg, from, to) { await tile(pg, from).click({ force: true }); await tile(pg, to).click({ force: true }); await pg.waitForTimeout(80); }
+
+// Make one move for `side` the way a person would: click a piece, then one of the marked squares.
+async function clickMove(pg, side, rand) {
+  const pieces = await pg.$$eval(`.piece.${side}:not(.falling):not(.crumbling)`, els => els.map(e => [+e.style.getPropertyValue('--r'), +e.style.getPropertyValue('--c')]));
+  for (let tries = 0; tries < 80; tries++) {
+    const [r, c] = pieces[(rand() * pieces.length) | 0];
+    await pg.locator('.tile').nth(r * 7 + c).click({ force: true });
+    const marks = await pg.$$eval('.tile', ts => ts.map((t, i) => t.querySelector('.mark:not(.ghost)') ? i : -1).filter(i => i >= 0));
+    if (marks.length) { await pg.locator('.tile').nth(marks[(rand() * marks.length) | 0]).click({ force: true }); return true; }
+  }
+  return false;
+}
+async function newGame(pg) {
+  await pg.click('#newBtn');
+  if ((await pg.textContent('#newBtn')) !== 'New game') await pg.click('#newBtn');
+  await pg.waitForTimeout(150);
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+
+  /* ---- whole games, every mode ---- */
+  let pg = await open(browser);
+  for (const [mode, level, seed] of [['ai-sun', 'easy', 5], ['ai-moon', 'normal', 6], ['ai-sun', 'hard', 7], ['pvp', 'normal', 8]]) {
+    const rand = rng(seed);
+    await pg.selectOption('#mode', mode);
+    if (mode !== 'pvp') await pg.selectOption('#level', level);
+    await newGame(pg);
+    let n = 0, stuck = false;
+    for (; n < 400; n++) {
+      await idle(pg);
+      if (await gameOver(pg)) break;
+      const st = await pg.textContent('#status');
+      const side = mode === 'pvp' ? (st.startsWith('Sun') ? 'sun' : 'moon') : (mode === 'ai-sun' ? 'sun' : 'moon');
+      if (!(await clickMove(pg, side, rand))) { stuck = true; break; }
+      await pg.waitForTimeout(30);
+    }
+    ok(!stuck && await gameOver(pg), `${mode}/${level}: a whole game can be played to the end by clicking`);
+    ok((await pg.textContent('#sub')).length > 5, `${mode}/${level}: the result is explained`);
+    ok(await pg.locator('#againBtn').isVisible(), `${mode}/${level}: Play again is offered`);
+    if (mode !== 'pvp') ok(/Against \w+: \d+ won, \d+ lost/.test(await pg.textContent('#record')), `${mode}/${level}: the result is added to the record`);
+  }
+  // take back after the end, and reload
+  await pg.click('#undoBtn'); await pg.waitForTimeout(200);
+  ok(!(await gameOver(pg)), 'Undo after the end brings the game back');
+  const before = await turns(pg);
+  await pg.reload(); await pg.waitForTimeout(400);
+  ok(await turns(pg) === before && await pg.inputValue('#mode') === 'pvp', 'reloading the page restores the game and settings');
+  await pg.context().close();
+
+  /* ---- hint, keyboard, restart, switching sides, sound setting ---- */
+  pg = await open(browser);
+  await pg.click('#hintBtn');
+  await pg.waitForSelector('.tile.hint-from', { timeout: 8000 });
+  ok((await pg.textContent('#sub')).startsWith('Hint:') && await pg.locator('.tile.hint-to').count() === 1, 'Hint marks a move and names it');
+
+  await pg.locator('.tile[tabindex="0"]').focus();
+  await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter');
+  ok(await pg.locator('.mark').count() > 0, 'keyboard: Enter selects the piece under the cursor');
+  await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(120);
+  ok(await turns(pg) >= 1, 'keyboard: arrow keys and Enter make a move');
+  ok(await pg.locator('.tile[tabindex="0"]').count() === 1, 'keyboard: the board is a single tab stop');
+  await idle(pg);
+  ok((await pg.textContent('#live')).length > 5, 'moves are announced for screen readers');
+
+  await move(pg, 37, 30); await idle(pg); await move(pg, 39, 32); await idle(pg);
+  const t0 = await turns(pg);
+  await pg.click('#newBtn');
+  ok(await turns(pg) === t0 && (await pg.textContent('#newBtn')) !== 'New game', 'New game asks for a second press mid-game');
+  await pg.click('#newBtn');
+  ok(await turns(pg) === 0, 'the second press restarts');
+
+  await pg.selectOption('#mode', 'ai-moon'); await pg.waitForTimeout(1500); await idle(pg);
+  ok(await turns(pg) === 1 && (await pg.locator('#coords span').first().textContent()) === 'g', 'switching to Moon flips the board and the computer moves first');
+  await pg.selectOption('#mode', 'pvp'); await pg.waitForTimeout(150);
+  ok(await pg.locator('#level').isDisabled(), 'difficulty is disabled for two players');
+  await pg.click('#soundBtn');
+  await pg.reload(); await pg.waitForTimeout(300);
+  ok(await pg.getAttribute('#soundBtn', 'aria-pressed') === 'false', 'the sound setting is remembered');
+  await pg.context().close();
+
+  /* ---- sound effects are scheduled, and muting stops them ---- */
+  pg = await open(browser, null, () => {
+    window.__osc = 0;
+    const C = window.AudioContext, o = C.prototype.createOscillator;
+    C.prototype.createOscillator = function () { window.__osc++; return o.call(this); };
+  });
+  await move(pg, 38, 31);
+  ok(await pg.evaluate(() => window.__osc) >= 1, 'a move plays a sound');
+  await idle(pg); await pg.waitForTimeout(100);
+  const n1 = await pg.evaluate(() => window.__osc);
+  await pg.click('#soundBtn');
+  await move(pg, 39, 32); await idle(pg); await pg.waitForTimeout(100);
+  ok(await pg.evaluate(() => window.__osc) === n1, 'muted: no sounds');
+  await pg.context().close();
+
+  /* ---- fallbacks ---- */
+  pg = await open(browser, null, () => { window.Worker = undefined; });
+  await pg.selectOption('#level', 'expert');
+  await move(pg, 38, 31); await idle(pg);
+  ok(await turns(pg) === 2, 'without background threads the computer still replies');
+  await pg.context().close();
+  pg = await open(browser, null, () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
+  await move(pg, 38, 31); await idle(pg);
+  ok(await turns(pg) === 2, 'with storage blocked the game still works');
+  await pg.context().close();
+
+  /* ---- phones ---- */
+  for (const dev of ['iPhone 13', 'iPhone SE']) {
+    pg = await open(browser, { ...devices[dev] });
+    await tile(pg, 44).click(); await pg.waitForTimeout(200);
+    const m = await pg.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      boardBottom: document.getElementById('board').getBoundingClientRect().bottom, vh: innerHeight,
+      tile: document.querySelector('.tile').getBoundingClientRect().width,
+    }));
+    ok(m.overflow === 0, `${dev}: no sideways scrolling`);
+    ok(m.boardBottom <= m.vh + 8, `${dev}: status and board fit on the first screen (${Math.round(m.boardBottom)} of ${m.vh})`);
+    ok(m.tile >= 32, `${dev}: squares are big enough to tap (${Math.round(m.tile)}px)`);
+    await pg.context().close();
+  }
+
+  ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 3).join(' | '));
+  console.log(`interface: ${pass} passed, ${fail} failed`);
+  await browser.close();
+  process.exit(fail ? 1 : 0);
+})();

@@ -1,0 +1,62 @@
+# Brink: working notes
+
+The game is one file, `brink/index.html`. It is the only copy of the code: edit it directly.
+This folder holds the tests and these notes. GitHub Pages does not publish folders that start
+with an underscore, so nothing here appears on the live site.
+
+## Running the tests
+
+    node run_all.js            # everything (the browser tests need Playwright with Chromium)
+    node run_all.js --quick    # engine and rules only, a few seconds
+
+- `engine_test.js`: random games checking that the engine's bookkeeping stays consistent.
+- `rules_test.js`: hand-built positions, one per rule.
+- `ui_test.js`: plays whole games in a headless browser by clicking, plus feature checks.
+- `match.js`: computer-vs-computer matches for balance and for trying rule changes.
+
+## The rules as shipped, and why
+
+- No captures. Moving into an occupied square shoves the whole line one square. A piece can
+  shove a line only if the line's total weight is no more than its own.
+- Brace: a piece that has just shoved cannot be shoved on the next turn.
+  Why: without it, two pieces shove each other back and forth forever. Matched computer
+  players drew 23 of 40 games before this rule and 1 of 410 after.
+- The edge crumbles after 20 turns with nothing falling: 7x7 -> 5x5 -> 3x3. A fall restarts the count.
+- The Throne sleeps until the first collapse. Then a Crown that stays on it through two enemy
+  turns wins. Why asleep: with the Throne awake from the start, a Crown rush decided games
+  early and the first player won 76 of 117 decisive games. Asleep: 220 of 409.
+- A player with no legal move loses. On the 3x3 board, 40 turns with nothing falling is a draw.
+
+Things tried and dropped:
+- A fourth collapse leaving only the Throne: whoever moved last before it won 23 of 24.
+- "No repeating a position" instead of the brace: also ended the draws, but it is invisible
+  until it blocks a move, which is confusing. The brace is visible on the board.
+- One-turn Throne hold on the 3x3 board: no better than two turns once the brace existed.
+
+## Balance numbers (final rules, matched computer players)
+
+410 games: Sun 220, Moon 189, draws 1. Each difficulty level beats the one below it about
+57 of 60.
+
+## Difficulty levels
+
+easy: looks 1 turn ahead, picks loosely among decent moves. normal: 2 turns. hard: 4 turns.
+expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
+
+## Log
+
+- Engine rebuilt (typed arrays, take-back, hashing, iterative deepening). Rules above settled.
+- Interface rebuilt: status above the board on phones, warnings, hint, shove preview, saved
+  games, sound, keyboard play, movement diagrams.
+- Tests and notes moved into the repo.
+
+## Backlog (most valuable first)
+
+1. Mark moves that lose at once (leave the Crown shoveable, or ignore a Throne deadline).
+2. Tap an enemy piece to see where it could go.
+3. Interactive lessons for first-time players (move, shove, weight, edge, brace, crumble, Throne).
+4. Step back and forward through a finished game.
+5. Puzzles: win in two, generated from computer games.
+6. Share a game as a link.
+7. Measure Expert at its real setting; look at the 54% first-move edge.
+8. Installable on a phone home screen.
