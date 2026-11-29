@@ -138,6 +138,33 @@ async function newGame(pg) {
   ok(await turns(pg) === played + 1, 'and play carries on');
   await pg.context().close();
 
+  /* ---- right after the Throne wakes, the squares around it still take presses ---- */
+  {
+    // Nineteen quiet turns by two sensible players; the next quiet move brings the first collapse.
+    const rand = rng(4); let G, gm, next;
+    for (let tries = 0; tries < 200 && !next; tries++) {
+      G = E.initial(); gm = [];
+      while (G.winner === E.NONE && G.quiet < 19 && gm.length < 60) { const r = E.think(G, { depth: 2, margin: 60, random: rand }); gm.push(r.move); G = E.play(G, r.move); }
+      if (G.winner === E.NONE && G.quiet === 19 && G.shrink === 0) {
+        // want a collapse that leaves the next player a piece beside the Throne to press
+        next = E.legalMoves(G).find(m => { if (m.fallSq >= 0 || E.fatal(G, m.m)) return false; const Q = E.play(G, m.m); return Q.winner === E.NONE && [16, 17, 18, 23, 25, 30, 31, 32].some(sq => Q.b[sq] && E.SIDE_OF[Q.b[sq]] === Q.turn); });
+      }
+    }
+    ok(!!next, 'test setup: a game one quiet move from the first collapse');
+    if (next) {
+      const saved = JSON.stringify({ mode: 'pvp', level: 'normal', sound: false, danger: true, moves: gm, seen: true });
+      pg = await open(browser, null, `try { localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`);
+      await move(pg, next.from, next.to);
+      const Q = E.play(G, next.m), beside = [16, 17, 18, 23, 25, 30, 31, 32].find(sq => Q.b[sq] && E.SIDE_OF[Q.b[sq]] === Q.turn);
+      // The pulse ends at its widest and stays there until it is cleared at three seconds: press in that window.
+      await pg.waitForTimeout(2700);
+      ok(await pg.locator('.tile.throne.waking').count() === 1, 'the Throne is still pulsing a few seconds after it wakes');
+      await tile(pg, beside).click({ force: true }); await pg.waitForTimeout(100);
+      ok(await pg.getAttribute('.tile.sel', 'data-sq') === String(beside), 'a piece beside the Throne can be pressed while it pulses');
+      await pg.context().close();
+    }
+  }
+
   /* ---- sharing a game as a link ---- */
   {
     const rand = rng(5), B49 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLM';

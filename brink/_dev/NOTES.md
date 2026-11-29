@@ -13,6 +13,11 @@ with an underscore, so nothing here appears on the live site.
 - `rules_test.js`: hand-built positions, one per rule.
 - `ui_test.js`: plays whole games in a headless browser by clicking, plus feature checks.
 - `puzzles_test.js`: proves every shipped puzzle has one answer and that it works.
+- `soak_test.js [games]`: slower and not part of run_all. Plays whole strong-vs-strong games
+  through the page by pressing Hint and making the hinted move, and after every turn compares
+  what is on screen with the engine's own replay. It found the bug where the Throne's waking
+  pulse swallowed presses on the squares around it. Run it after changing anything that
+  animates or overlays the board.
 - `match.js`: computer-vs-computer matches for balance and for trying rule changes.
 - `make_puzzles.js`: finds new puzzles (see the log below).
 
