@@ -79,14 +79,24 @@ if (process.argv[2] === 'pick') {
   const kind = p => p.n + p.spec.pieces[from(p)][1] + (to(p) === 'd4' ? 'T' : '') + (p.turns % 2 ? 'c' : 't');
   const cap = k => k === '2CTt' ? 4 : k[1] === 'C' ? 2 : 3;
   uniq.sort((a, b) => score(a) - score(b));
-  const want = { 2: +process.env.TWO || 14, 3: +process.env.THREE || 12 }, got = { 2: 0, 3: 0 }, out = [], perKind = {};
-  for (const p of uniq) {
+  const out = [];
+  // From real games: a varied 18.
+  const want = { 2: 10, 3: 8 }, got = { 2: 0, 3: 0 }, perKind = {};
+  for (const p of uniq.filter(p => !p.made)) {
     const k = kind(p);
     if (got[p.n] >= want[p.n] || (perKind[k] || 0) >= cap(k) || count(p) > 20) continue;
     perKind[k] = (perKind[k] || 0) + 1; got[p.n]++; out.push(p);
   }
+  // From made-up positions: mostly what real games lack. One of each Crown idea per board, two of each other.
+  const perMade = {}; let crowns = 0, made = 0;
+  for (const p of uniq.filter(p => p.made)) {
+    const piece = p.spec.pieces[from(p)][1], k = (p.spec.shrink || 0) + kind(p);
+    if (made >= 14 || (perMade[k] || 0) >= (piece === 'C' ? 1 : 2) || (piece === 'C' && crowns >= 4) || count(p) < 4) continue;
+    perMade[k] = (perMade[k] || 0) + 1; made++; if (piece === 'C') crowns++;
+    out.push(p);
+  }
   out.sort((a, b) => score(a) - score(b));
-  console.error(`candidates: ${uniq.length}; picked ${out.length} (${got[2]} in two moves, ${got[3]} in three)`);
+  console.error(`candidates: ${uniq.length}; picked ${out.length}: ${out.filter(p => p.n === 2).length} in two moves, ${out.filter(p => p.n === 3).length} in three; ${made} of them made up`);
   // n: the player's moves; sol: the one first move that works; reply: the best defence to it.
   const q = x => JSON.stringify(x).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");
   let js = 'const PUZZLES = [\n';

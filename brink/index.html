@@ -69,7 +69,9 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 @media (max-width:520px){.abyss{padding:4.5%;border-radius:14px}}
 /* On wide screens keep the whole board in view without scrolling. */
 @media (min-width:861px){.board-wrap{max-width:max(380px, calc(100vh - 150px));margin:0 auto}}
-.board{position:relative;width:100%;aspect-ratio:1/1;max-width:640px;margin:0 auto}
+/* As the edge crumbles the view closes in, so the squares that are left grow. */
+.board{position:relative;width:100%;aspect-ratio:1/1;max-width:640px;margin:0 auto;scale:var(--zoom,1);transition:scale .9s ease .5s}
+.booting .board{transition:none}
 .board.quake{animation:quake .55s linear}
 @keyframes quake{10%{translate:-3px 1px}25%{translate:3px -2px}40%{translate:-2px 2px}55%{translate:2px 1px}70%{translate:-1px -1px}85%{translate:1px 1px}}
 .tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
@@ -93,7 +95,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 @keyframes hint{from{outline-offset:-4px}to{outline-offset:-8px}}
 /* Row and column labels hug the outside of whatever board is left. */
 .coords{position:absolute;inset:0;pointer-events:none}
-.coords span{position:absolute;font-size:10px;font-weight:700;line-height:1;color:rgba(255,255,255,.6);translate:-50% -50%;transition:left .7s ease, top .7s ease, opacity .4s}
+.coords span{position:absolute;font-size:calc(10px / var(--zoom,1));font-weight:700;line-height:1;color:rgba(255,255,255,.6);translate:-50% -50%;transition:left .7s ease, top .7s ease, opacity .4s, font-size .9s ease .5s}
 .coords span.off{opacity:0}
 .mark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 .mark.move::before{content:"";width:26%;height:26%;border-radius:50%;background:var(--move);opacity:.85}
@@ -952,6 +954,7 @@ const LADDER = [
 const LEVELS = { auto: null, easy: LADDER[1], normal: LADDER[5], hard: LADDER[8], expert: LADDER[11] };
 const LEVEL_NAME = { auto: 'Auto', easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 const START = E.initial();
+const ZOOM = [1, 1.25, 1.7];        // how far the view closes in on the 7x7, 5x5 and 3x3 boards
 
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
@@ -1144,9 +1147,10 @@ function renderTiles() {
   for (let i = 0; i < 7; i++) {
     const inside = i >= k && i <= 6 - k, f = labels[i], r = labels[7 + i];
     f.classList.toggle('off', !inside); r.classList.toggle('off', !inside);
-    f.style.left = pct(i + 0.5); f.style.top = `calc(${pct(7 - k)} + 9px)`;
-    r.style.top = pct(i + 0.5); r.style.left = `calc(${pct(k)} - 9px)`;
+    f.style.left = pct(i + 0.5); f.style.top = `calc(${pct(7 - k)} + 9px / var(--zoom, 1))`;
+    r.style.top = pct(i + 0.5); r.style.left = `calc(${pct(k)} - 9px / var(--zoom, 1))`;
   }
+  boardEl.style.setProperty('--zoom', ZOOM[k]);
 }
 
 function renderPieces() {
@@ -1633,7 +1637,21 @@ const LESSONS = [
 ];
 /*PUZZLES-START*/
 const PUZZLES = [
+  { n: 2, sol: ['d3','c4'], reply: ['e5','d5'], setup: {pieces:{e5:'MC',c4:'MS',d4:'SR',d3:'SC'},shrink:2} },
+  { n: 2, sol: ['e5','d4'], reply: ['c5','d5'], setup: {pieces:{c5:'MC',e5:'SC',d4:'SS',c3:'MS'},shrink:2} },
+  { n: 2, sol: ['c5','c3'], reply: ['d3','e3'], setup: {pieces:{c5:'SR',d5:'SC',d4:'ML',c3:'SX',d3:'MC'},shrink:2} },
+  { n: 2, sol: ['d5','d4'], reply: ['e3','d3'], setup: {pieces:{d5:'SC',e5:'SS',d4:'ML',d3:'SS',e3:'MC'},shrink:2} },
+  { n: 2, sol: ['c3','d3'], reply: ['e4','d5'], setup: {pieces:{e5:'SC',d4:'MR',e4:'MX',c3:'SR',d3:'MC',e3:'SS'},shrink:2} },
+  { n: 2, sol: ['c5','c3'], reply: ['d3','e4'], setup: {pieces:{c5:'SL',d5:'SC',e5:'SR',d4:'ML',c3:'MS',d3:'MC'},shrink:2} },
+  { n: 2, sol: ['c4','d4'], reply: ['c3','c4'], setup: {pieces:{c5:'SL',c4:'SC',d4:'SS',f4:'MC',c3:'MS'},shrink:1,quiet:5} },
+  { n: 2, sol: ['b6','c5'], reply: ['b5','d3'], setup: {pieces:{b6:'SX',b5:'MX',c5:'SC',c3:'SR',d2:'MC'},shrink:1} },
+  { n: 2, sol: ['e3','d4'], reply: ['d5','c5'], setup: {pieces:{b6:'MC',d5:'MR',d4:'SC',e3:'SX',f3:'SL',e2:'MS',f2:'SX'},shrink:1,quiet:13} },
+  { n: 2, sol: ['f5','f3'], reply: ['f2','e2'], setup: {pieces:{e5:'MR',f5:'SR',b4:'SX',d4:'SC',f3:'MC',c2:'MR',d2:'SX'},shrink:1,quiet:7} },
+  { n: 2, sol: ['c4','d4'], reply: ['e3','d3'], setup: {pieces:{c5:'SC',c4:'SR',c3:'MX',e3:'MC'},shrink:2} },
   { n: 2, sol: ['d5','c6'], reply: ['b2','d4'], setup: {pieces:{b6:'MC',c6:'MS',d6:'MR',c5:'SR',d5:'SC',c4:'MX',f4:'SS',e3:'SR',b2:'MX',e2:'SX',f2:'SS'},shrink:1,quiet:3,braced:'d6'} },
+  { n: 2, sol: ['d2','d3'], reply: ['b3','c4'], setup: {pieces:{d6:'MR',c5:'MS',e4:'SS',f4:'MX',b3:'MC',d3:'SC',f3:'SX',d2:'SR'},shrink:1,quiet:12} },
+  { n: 2, sol: ['d3','d4'], reply: ['e5','e4'], setup: {pieces:{c5:'SL',e5:'MC',c3:'SC',d3:'SR',e3:'MX'},shrink:2} },
+  { n: 2, sol: ['b3','c3'], reply: ['d4','e4'], setup: {pieces:{b5:'MS',c4:'SX',d4:'MS',f4:'SC',b3:'SR',c3:'SR',e3:'MS',f3:'SX',d2:'MC'},shrink:1,quiet:5} },
   { n: 2, sol: ['d5','d4'], reply: ['f2','f6'], setup: {pieces:{d6:'MS',d5:'SC',e4:'SX',c3:'SR',b2:'MC',f2:'MR'},shrink:1,quiet:8} },
   { n: 2, sol: ['c4','d4'], reply: ['e4','d3'], setup: {pieces:{b5:'SL',c5:'SL',f5:'SR',b4:'ML',c4:'SC',d4:'MC',b3:'SS',e3:'SX',e2:'SX',f2:'SR'},shrink:1,quiet:7} },
   { n: 2, sol: ['e4','d4'], reply: ['d5','e5'], setup: {pieces:{b6:'SS',d6:'MC',c5:'SR',d5:'MS',e4:'SC',b2:'SR',f2:'SS'},shrink:1,quiet:7} },
@@ -1643,8 +1661,6 @@ const PUZZLES = [
   { n: 2, sol: ['f3','e3'], reply: ['d3','b3'], setup: {pieces:{b6:'SR',c6:'MR',e6:'MS',b5:'MX',d5:'MC',e5:'MR',c4:'MS',d4:'SC',e4:'MX',b3:'SS',e3:'ML',f3:'SR',e2:'SS',f2:'SS'},shrink:1} },
   { n: 2, sol: ['e3','d3'], reply: ['d5','e5'], setup: {pieces:{f7:'MS',d6:'SS',d5:'MR',c4:'SX',d4:'SC',e4:'MC',f4:'SX',c3:'SS',e3:'SR',b2:'SL',c2:'SR'},quiet:19} },
   { n: 2, sol: ['b3','b5'], reply: ['c6','c7'], setup: {pieces:{c7:'ML',e7:'MS',f7:'MX',c6:'MR',d6:'SS',e6:'SC',a5:'MC',b5:'SX',c5:'SX',d5:'MX',e5:'SR',d4:'SL',b3:'SR',e3:'SS',b2:'MS',c2:'SL',a1:'MR'},quiet:18} },
-  { n: 2, sol: ['f4','f5'], reply: ['c5','a3'], setup: {pieces:{e7:'MS',c6:'MR',d6:'MR',f6:'MC',b5:'ML',c5:'MX',e5:'ML',f5:'SL',c4:'SX',d4:'SC',e4:'MS',f4:'SR',b3:'SS',c3:'SR',d3:'SS',e3:'MS',f3:'SX',d2:'SS',g1:'SL'},quiet:17} },
-  { n: 2, sol: ['a1','c3'], reply: ['e6','f6'], setup: {pieces:{g7:'ML',a6:'MX',c6:'MR',d6:'MS',e6:'MR',c5:'MS',d5:'ML',e5:'MX',c4:'SS',d4:'SC',e4:'MS',d3:'SX',e3:'MC',b2:'SR',c2:'SX',d2:'SS',f2:'SL',a1:'SL',e1:'SR',g1:'SS'},quiet:19} },
   { n: 3, sol: ['c3','c5'], reply: ['c6','d6'], setup: {pieces:{b6:'SS',c5:'MC',d5:'MS',e4:'SC',c3:'SR',b2:'SR',f2:'SS'},shrink:1,quiet:5} },
   { n: 3, sol: ['d3','c3'], reply: ['b3','c4'], setup: {pieces:{b6:'MR',d6:'SL',c5:'MR',e4:'SX',c3:'MC',d3:'SC',e3:'SR',f2:'SS'},shrink:1,braced:'b6'} },
   { n: 3, sol: ['c5','d4'], reply: ['d3','d2'], setup: {pieces:{f6:'SR',c5:'SC',d5:'SX',c4:'SL',d4:'MC',b3:'SR',c3:'SX',d3:'MR'},shrink:1,quiet:15} },
@@ -1653,10 +1669,6 @@ const PUZZLES = [
   { n: 3, sol: ['d4','d5'], reply: ['c4','b3'], setup: {pieces:{d6:'MS',e6:'SS',b5:'MS',c5:'MC',d5:'SS',e5:'MR',c4:'MX',d4:'SR',e4:'MX',c3:'SR',e3:'SC',b2:'SS',f2:'SX'},shrink:1,quiet:9,braced:'c4'} },
   { n: 3, sol: ['d5','e5'], reply: ['f5','f6'], setup: {pieces:{d6:'MS',c5:'MS',d5:'SR',e5:'MC',c4:'MX',c3:'SC',d3:'ML',f3:'SX',b2:'SS',f2:'MS'},shrink:1,quiet:3} },
   { n: 3, sol: ['e4','d4'], reply: ['c5','c4'], setup: {pieces:{c6:'SX',d6:'MS',e6:'MR',c5:'MR',d4:'MC',e4:'SC',d3:'SR',f3:'ML',b2:'SS',d2:'SL',e2:'SR'},shrink:1,quiet:1} },
-  { n: 3, sol: ['c4','c5'], reply: ['c6','b5'], setup: {pieces:{e6:'MS',b5:'SS',c5:'MC',d5:'MX',e5:'MS',f5:'MR',c4:'SC',d4:'SL',e4:'ML',f4:'MX',c3:'SS',e3:'SS',f3:'SX',d2:'SR'},shrink:1,quiet:6} },
-  { n: 3, sol: ['g1','b1'], reply: ['a1','b2'], setup: {pieces:{b7:'MS',b6:'SC',f6:'MX',c5:'MS',d5:'MR',e5:'MS',f5:'SS',c4:'ML',f4:'MR',b3:'SL',c3:'SX',d3:'ML',e3:'SS',b1:'MC',g1:'SR'},quiet:15,braced:'c4'} },
-  { n: 3, sol: ['f1','c1'], reply: ['b1','c2'], setup: {pieces:{g7:'MX',a6:'MX',c6:'MS',f6:'SX',g6:'MS',a5:'SS',g5:'MR',d4:'SS',e4:'MR',c3:'SL',d3:'SC',e3:'SS',b2:'SR',e2:'SX',c1:'MC',f1:'SR'},quiet:2,braced:'g5'} },
-  { n: 3, sol: ['e2','b5'], reply: ['a6','b7'], setup: {pieces:{c7:'ML',e7:'MS',f7:'MX',c6:'MR',d6:'SS',e6:'SC',b5:'MC',c5:'SX',d5:'MX',e5:'SR',d4:'SL',b3:'SR',e3:'SS',b2:'MS',c2:'SL',e2:'SX',a1:'MR'},quiet:16} },
 ];
 /*PUZZLES-END*/
 const lessonStep = () => lesson && lesson.kind === 'lesson' ? LESSONS[lesson.i].steps[lesson.step] : null;

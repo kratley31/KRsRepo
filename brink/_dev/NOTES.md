@@ -63,11 +63,14 @@ Expert thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Looking back: press a move in the log (or "Look back over the game" at the end) to see earlier
   positions; Start / Back / Forward / Done, or the arrow keys. render() draws hist[reviewAt]
   and puts the live position straight back, so the game itself is never touched.
-- Puzzles: 24 positions from computer games where exactly one first move forces a win in two
-  or three moves. `make_puzzles.js <seed> <games>` finds and proves them (slow: it took four
-  processes about 40 minutes to find 86); `make_puzzles.js pick files...` chooses a varied set
-  and writes it into index.html between the PUZZLES markers. `puzzles_test.js` re-proves each
-  one. Most raw finds are "step the Crown onto the Throne", so the picker caps those at four.
+- Puzzles: 32 positions where exactly one first move forces a win in two or three moves.
+  18 come from computer games: `make_puzzles.js <seed> <games>` finds and proves them (slow:
+  four processes took about 40 minutes to find 86). 14 are made up: `make_puzzles.js compose
+  <seed> <tries>` drops a few pieces at random on the 5x5 or 3x3 board and keeps the roughly
+  4% that pass the same proof; these supply the 3x3 board and Rider, Leaper and Scout keys.
+  `make_puzzles.js pick files...` chooses a varied set and writes it into index.html between
+  the PUZZLES markers; `puzzles_test.js` re-proves each one. Most raw finds are "step the
+  Crown onto the Throne", so the picker caps those.
 - After-game coach: "Find my biggest slip" compares each of the player's moves with the best
   move at equal depth (5 turns) and opens the worst one in look-back with the better move
   outlined. Only for games against the computer.
@@ -75,9 +78,11 @@ Expert thinks for 1.2 seconds (usually 8 to 11 turns ahead).
   (#g=..., two characters a move). Opening one shows that game in look-back; save() does
   nothing while it is open, and Done reloads the visitor's own game from storage.
 - Auto difficulty (see "Difficulty levels").
+- Home-screen install (manifest.webmanifest and icon-*.png next to index.html; no service worker).
+- Drag to move with a mouse or pen; touch stays tap-to-move so swipes still scroll.
+- The view closes in as the board shrinks (ZOOM: 1, 1.25, 1.7), so squares stay big enough to tap.
 
 ## Backlog (most valuable first)
 
-1. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
-2. Installable on a phone home screen.
-3. Drag pieces as well as tap.
+1. Nothing pressing. Ideas: a short written explanation for each puzzle answer; an opening
+   book for variety; offline play (needs a service worker, which was left out on purpose).
