@@ -152,5 +152,28 @@ const far = { a7: 'MC' };   // a harmless enemy Crown out of the way (tests need
   const P = setup(SUN, { d1: 'SC', a6: 'MR', a1: 'SX', g7: 'MC' });
   ok(E.dangers(P, SUN).includes(sq('a1')) && !E.dangers(P, SUN).includes(sq('d1')), 'dangers() finds the piece a Ram can shove off');
 }
+// --- moves that lose at once ---
+{
+  let P = setup(SUN, { d2: 'SC', d6: 'MR', g7: 'MC' });
+  ok(E.fatal(P, find(P, 'd2', 'd1').m) === 'shove', 'stepping onto the edge in front of a Ram is flagged');
+  ok(E.fatal(P, find(P, 'd2', 'c2').m) === '', 'a safe step is not flagged');
+  P = setup(SUN, { c3: 'SC', d4: 'MC', b4: 'SR', f2: 'SS' }, { shrink: 1, h1: 1 });
+  ok(E.fatal(P, find(P, 'f2', 'f3').m) === 'throne', 'ignoring a Crown about to win on the Throne is flagged');
+  ok(E.fatal(P, find(P, 'b4', 'd4').m) === '', 'knocking it off is not');
+  P = setup(SUN, { d1: 'SC', c3: 'SS', d6: 'MC' }, { quiet: 19 });
+  ok(E.fatal(P, find(P, 'c3', 'c4').m) === 'crumble', 'leaving the Crown on the edge as it crumbles is flagged');
+  ok(E.fatal(P, find(P, 'd1', 'd2').m) === '', 'stepping inward is not');
+  P = setup(SUN, { d1: 'SC', c3: 'SS', d6: 'MC', e5: 'MS' }, { quiet: 18 });
+  ok(E.fatal(P, find(P, 'c3', 'c4').m) === 'edge', 'one turn earlier it is flagged too: there will be no time left');
+}
+// --- looking at one piece's moves ---
+{
+  const P = setup(SUN, { d1: 'SC', c3: 'SX', d4: 'MX', g7: 'MC', a7: 'MR' });
+  ok(E.movesOf(P, sq('c3')).length === E.legalMoves(P).filter(m => m.from === sq('c3')).length, 'movesOf matches the legal moves for your own piece');
+  ok(E.movesOf(P, sq('a7')).some(m => m.to === sq('a1')) && E.movesOf(P, sq('a7')).every(m => m.from === sq('a7')), 'movesOf shows where an enemy piece could go');
+  const Q = E.play(P, find(P, 'c3', 'd4').m);     // Sun Rider shoves; it is braced during Moon's turn
+  ok(!E.movesOf(Q, sq('e5')).some(m => m.to === sq('d4')), 'on its own turn the enemy piece cannot shove the braced piece');
+  ok(Q.braced === sq('d4') && E.movesOf(Q, sq('d4')).length > 0 && Q.braced === sq('d4'), 'looking at moves leaves the position untouched');
+}
 console.log(`rules: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

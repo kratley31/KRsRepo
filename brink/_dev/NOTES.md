@@ -49,14 +49,14 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Interface rebuilt: status above the board on phones, warnings, hint, shove preview, saved
   games, sound, keyboard play, movement diagrams.
 - Tests and notes moved into the repo.
+- Moves that lose at once get a "!" badge and need a second press (the first explains why).
+  Pressing an enemy piece shows, in grey, where it could go. Both are part of the warnings setting.
 
 ## Backlog (most valuable first)
 
-1. Mark moves that lose at once (leave the Crown shoveable, or ignore a Throne deadline).
-2. Tap an enemy piece to see where it could go.
-3. Interactive lessons for first-time players (move, shove, weight, edge, brace, crumble, Throne).
-4. Step back and forward through a finished game.
-5. Puzzles: win in two, generated from computer games.
-6. Share a game as a link.
-7. Measure Expert at its real setting; look at the 54% first-move edge.
-8. Installable on a phone home screen.
+1. Interactive lessons for first-time players (move, shove, weight, edge, brace, crumble, Throne).
+2. Step back and forward through a finished game.
+3. Puzzles: win in two, generated from computer games.
+4. Share a game as a link.
+5. Measure Expert at its real setting; look at the 54% first-move edge.
+6. Installable on a phone home screen.

@@ -94,6 +94,15 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .mark.move::before{content:"";width:26%;height:26%;border-radius:50%;background:var(--move);opacity:.85}
 .mark.shove::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid var(--shove)}
 .mark.drop::before{background:color-mix(in srgb,var(--shove) 26%,transparent)}
+/* Looking at an enemy piece: where it could go, in grey, not clickable. */
+.mark.ghost.move::before{background:var(--muted)}
+.mark.ghost.shove::before{border-color:var(--muted);border-style:dashed;background:none}
+.mark.ghost svg{fill:var(--muted)}
+.tile.sel.peek{box-shadow:inset 0 0 0 4px var(--muted), 0 3px 0 rgba(0,0,0,.28)}
+/* A move that loses at once. */
+.mark .bang{position:absolute;top:5%;right:5%;width:32%;height:32%;border-radius:50%;background:var(--shove);color:#fff;
+  font:900 clamp(9px,2.4vw,15px)/1 ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.mark.armed .bang{animation:alarm .5s ease-in-out infinite alternate}
 .mark svg{width:30%;height:30%;rotate:var(--rot);translate:calc(var(--ax) * 118%) calc(var(--ay) * 118%);fill:var(--shove);stroke:var(--panel);stroke-width:.8;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 
 .pieces{position:absolute;inset:0;pointer-events:none}
@@ -123,6 +132,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .k.drop{border:2px solid var(--shove);background:color-mix(in srgb,var(--shove) 30%,transparent)}
 .k.braced{border:2px dashed var(--ink)}
 .k.danger{border:3px solid var(--shove)}
+.k.bang{background:var(--shove);color:#fff;font-weight:900;font-size:10px;display:inline-grid;place-items:center;line-height:1}
 
 /* ---------- panels ---------- */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -234,6 +244,7 @@ details summary{cursor:pointer;font-weight:700}
       <li><span class="k drop"></span>Shove off the edge</li>
       <li><span class="k braced"></span>Braced</li>
       <li><span class="k danger"></span>In danger</li>
+      <li><span class="k bang">!</span>Loses at once</li>
     </ul>
     </div>
     <p class="sr" id="live" aria-live="polite"></p>
@@ -265,7 +276,7 @@ details summary{cursor:pointer;font-weight:700}
         </select>
       </label>
     </div>
-    <label class="check"><input type="checkbox" id="dangerChk" checked> Warn me when a piece of mine can be shoved off</label>
+    <label class="check"><input type="checkbox" id="dangerChk" checked> Warn me about pieces in danger and moves that lose at once</label>
     <p class="record" id="record"></p>
   </section>
 
@@ -785,6 +796,38 @@ function BrinkEngine(overrides) {
     if (P.winner === NONE && !gen(P, P.turn, new Int32Array(128))) { P.winner = 1 - P.turn; P.reason = R.STUCK; }
     return P;
   }
+  // Where the piece on `sq` could go if it were its side's turn. Used for your own pieces and to show how an enemy piece moves.
+  function movesOf(P, sq) {
+    const c = P.b[sq], out = [];
+    if (!c) return out;
+    const side = SIDE_OF[c], tmp = new Int32Array(128), braced = P.braced;
+    if (side !== P.turn) P.braced = -1;                     // today's brace only protects against the side to move
+    const n = gen(P, side, tmp);
+    for (let i = 0; i < n; i++) if ((tmp[i] & 63) === sq) out.push(describe(P, tmp[i]));
+    P.braced = braced;
+    return out;
+  }
+  // Would this move lose on the spot? '' if not, otherwise why:
+  //   'throne'  the enemy Crown stays on the Throne and wins
+  //   'crumble' the edge collapses now with your Crown on it
+  //   'shove'   your Crown can be shoved off on the enemy's next move
+  //   'edge'    the edge will collapse under your Crown before you move again
+  function fatal(P0, m) {
+    const me = P0.turn, P = clone(P0);
+    sp = 0; CST.length = 0;
+    make(P, m);
+    let why = '';
+    if (P.winner === 1 - me) why = P.reason === R.THRONE ? 'throne' : 'crumble';
+    else if (P.winner === NONE) {
+      const cs = crownSq(P, me);
+      if (cs >= 0 && RING[cs] === P.shrink) {
+        if (fallThreat(P, cs, 1 - me)) why = 'shove';
+        else if (P.shrink < RULES.maxShrink && P.quiet + 1 >= RULES.crumbleEvery) why = 'edge';
+      }
+    }
+    sp = 0; CST.length = 0;
+    return why;
+  }
   // Squares of `side`'s pieces that the other side could shove off with its next move.
   function dangers(P, side) {
     const out = [];
@@ -806,7 +849,7 @@ function BrinkEngine(overrides) {
     NSQ, CENTER, NONE, DRAW, SUN, MOON, CROWN, RAM, RIDER, LEAPER, SCOUT, NAME, WEIGHT, RULES, R, MATE,
     ROW, COL, RING, DR, DC, SIDE_OF, TYPE_OF, codeOf, SHOVE, FALL,
     initial, clone, rehash, gen, make, unmake, fallThreat, inCheck, evaluate, think,
-    legalMoves, play, dangers, throne, describe, crownSq,
+    legalMoves, play, dangers, throne, describe, crownSq, movesOf, fatal,
   };
 }
 </script>
@@ -826,6 +869,8 @@ const START = E.initial();
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
+let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
 let mode = 'ai-sun', level = 'normal', sound = true, danger = true, record = {};
 let flip = false, tiles = [], cursor = 45, nudged = [];
 const pieceEls = new Map();
@@ -971,7 +1016,7 @@ function renderTiles() {
     c.toggle('gone', e < 0); t.disabled = e < 0;
     c.toggle('edge', e === 0 && sq !== CENTER);
     c.toggle('shaky', shaky && e === 0);
-    c.toggle('sel', sq === sel);
+    c.toggle('sel', sq === sel); c.toggle('peek', sq === sel && peek);
     c.toggle('last', !!last && (sq === last.from || sq === last.to));
     c.toggle('hint-from', !!hint && hint.from === sq);
     c.toggle('hint-to', !!hint && hint.to === sq);
@@ -980,11 +1025,12 @@ function renderTiles() {
     const m = targets.get(sq);
     if (m) {
       const mk = document.createElement('span');
-      mk.className = 'mark ' + (m.shove ? 'shove' + (m.fallSq >= 0 ? ' drop' : '') : 'move');
+      mk.className = 'mark ' + (m.shove ? 'shove' + (m.fallSq >= 0 ? ' drop' : '') : 'move') + (peek ? ' ghost' : '') + (sq === armed ? ' armed' : '');
       if (m.shove) {
         const f = flip ? -1 : 1, ax = m.dc * f, ay = m.dr * f;
         mk.innerHTML = `<svg viewBox="0 0 10 10" style="--ax:${ax};--ay:${ay};--rot:${Math.round(Math.atan2(ay, ax) * 180 / Math.PI)}deg"><path d="M1 2 L9 5 L1 8 Z"/></svg>`;
       }
+      if (m.fatal) mk.insertAdjacentHTML('beforeend', '<b class="bang">!</b>');
       t.appendChild(mk);
     }
     const code = P.b[sq];
@@ -992,7 +1038,8 @@ function renderTiles() {
     if (sq === CENTER) label += k >= RULES.throneFrom ? ', the Throne' : ', the Throne, asleep';
     if (e < 0) label += ', crumbled away';
     if (code) label += ', ' + pieceName(code) + (sq === P.braced ? ', braced' : '');
-    if (m) label += m.shove ? (m.fallSq >= 0 ? `. Shove here: ${pieceName(m.fallCode)} falls` : '. Shove here') : '. Move here';
+    if (m && peek) label += '. This piece could move here';
+    else if (m) label += (m.shove ? (m.fallSq >= 0 ? `. Shove here: ${pieceName(m.fallCode)} falls` : '. Shove here') : '. Move here') + (m.fatal ? '. Warning: this loses at once' : '');
     t.setAttribute('aria-label', label);
   }
   tiles[view(CENTER)].classList.toggle('dormant', k < RULES.throneFrom);
@@ -1060,6 +1107,17 @@ function advice() {
     return [mine ? `The computer's Crown holds the Throne. Knock it off ${turns(n)} or you lose.` : `The computer's Crown holds the Throne. You will have ${n} turn${plural} to knock it off.`, true];
   }
   if (mine) {
+    if (armed >= 0) {
+      const m = legal.find(x => x.to === armed), your = hs === null ? SIDE[me] + "'s" : 'your', you = hs === null ? SIDE[me] : 'you';
+      const why = { shove: `That leaves ${your} Crown where it can be shoved off next turn.`,
+        edge: `The edge will crumble under ${your} Crown before ${you} can move again.`,
+        crumble: `The edge crumbles after this turn and ${your} Crown would go down with it.`,
+        throne: `That does not knock the Crown off the Throne, so ${you} would lose now.` }[m ? m.fatal : ''] || 'That move loses at once.';
+      return [why + ' Press it again to play it anyway.', true];
+    }
+    if (sel >= 0 && peek) {
+      return [legal.length ? `${pieceName(P.b[sel])}: the grey marks show where it could go.` : `${pieceName(P.b[sel])} cannot move right now.`, false];
+    }
     const crown = E.crownSq(P, me);
     if (danger && crown >= 0 && RING[crown] === k) {
       if (k < RULES.maxShrink && RULES.crumbleEvery - P.quiet <= 4) return [`The edge is about to crumble under ${hs === null ? SIDE[me] + "'s" : 'your'} Crown. Step inward.`, true];
@@ -1189,7 +1247,7 @@ function describeMove(P0, Q) {
 function commit(m) {
   const P0 = P, Q = E.play(P, m), L = Q.last;
   hist.push(P0); moves.push(m);
-  P = Q; sel = -1; legal = []; hint = null;
+  P = Q; sel = -1; legal = []; hint = null; peek = false; armed = -1;
   const line = describeMove(P0, Q);
   logLines.push(line); renderLog();
   if (L.collapsed) {
@@ -1232,26 +1290,42 @@ function maybeAI() {
   });
 }
 
+// Moves that lose at once, for every move the side to move has. Empty when warnings are off.
+// If every move loses there is nothing to warn about, so that comes back empty too.
+function fatalMoves() {
+  const out = new Map();
+  if (!danger) return out;
+  const all = E.legalMoves(P);
+  for (const m of all) { const why = E.fatal(P, m.m); if (why) out.set(m.m, why); }
+  return out.size === all.length ? new Map() : out;
+}
+
 function select(sq) {
-  sel = sq; hint = null;
-  legal = sq < 0 ? [] : E.legalMoves(P).filter(m => m.from === sq);
+  sel = sq; hint = null; armed = -1;
+  peek = sq >= 0 && SIDE_OF[P.b[sq]] !== P.turn;
+  legal = sq < 0 ? [] : E.movesOf(P, sq);
+  if (sq >= 0 && !peek) { const bad = fatalMoves(); for (const m of legal) m.fatal = bad.get(m.m) || ''; }
   render();
 }
 
 function onTile(sq) {
   if (busy || over() || !isHumanTurn()) return;
-  if (sel >= 0) {
+  if (sel >= 0 && !peek) {
     const m = legal.find(x => x.to === sq);
-    if (m) { commit(m.m); return; }
+    if (m) {
+      // A move that loses at once takes a second press, and the first one says why.
+      if (m.fatal && armed !== sq) { armed = sq; render(); $('live').textContent = advice()[0]; return; }
+      commit(m.m); return;
+    }
   }
   const code = P.b[sq];
-  select(code && SIDE_OF[code] === P.turn && sq !== sel ? sq : -1);
+  select(code && sq !== sel ? sq : -1);
 }
 
 function newGame() {
   cancelAI();
   P = E.initial(); hist = []; moves = []; logLines = [];
-  sel = -1; legal = []; hint = null; counted = false;
+  sel = -1; legal = []; hint = null; peek = false; armed = -1; counted = false;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
   renderLog(); render(); save();
   $('live').textContent = 'New game.';
@@ -1263,7 +1337,7 @@ function undo() {
   cancelAI();
   // Step back one move; against the computer, keep going until it is the player's turn again.
   do { P = hist.pop(); moves.pop(); logLines.pop(); } while (hist.length && !isHumanTurn());
-  sel = -1; legal = []; hint = null;
+  sel = -1; legal = []; hint = null; peek = false; armed = -1;
   renderLog(); render(); save();
   $('live').textContent = 'Move taken back.';
   maybeAI();
@@ -1275,7 +1349,7 @@ function askHint() {
   $('hintBtn').disabled = true;
   ai.think(P, { depth: 5, margin: 0, time: 1500 }).then(r => {
     if (P !== P0 || r.move < 0) return;
-    sel = -1; legal = [];
+    sel = -1; legal = []; peek = false; armed = -1;
     hint = E.describe(P, r.move);
     render();
     $('live').textContent = advice()[0];
@@ -1324,7 +1398,7 @@ $('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
 $('level').onchange = e => { level = e.target.value; renderControls(); save(); };
 $('mode').onchange = e => {
   cancelAI();
-  mode = e.target.value; sel = -1; legal = []; hint = null;
+  mode = e.target.value; sel = -1; legal = []; hint = null; peek = false; armed = -1;
   const f = humanSide() === MOON;
   if (f !== flip) { flip = f; buildTiles(); }
   render(); save(); maybeAI();

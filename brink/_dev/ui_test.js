@@ -1,7 +1,8 @@
 // Drives the real page in a headless browser: plays whole games by clicking, and checks the interface features.
 // Needs Playwright with Chromium (npm i playwright). Run: node ui_test.js
 const { chromium, devices } = require('playwright');
-const { PAGE_URL, rng } = require('./load.js');
+const { PAGE_URL, rng, loadEngine } = require('./load.js');
+const E = loadEngine()();
 
 let pass = 0, fail = 0;
 const ok = (cond, name) => { if (cond) pass++; else { fail++; console.log('FAIL:', name); } };
@@ -30,7 +31,12 @@ async function clickMove(pg, side, rand) {
     const [r, c] = pieces[(rand() * pieces.length) | 0];
     await pg.locator('.tile').nth(r * 7 + c).click({ force: true });
     const marks = await pg.$$eval('.tile', ts => ts.map((t, i) => t.querySelector('.mark:not(.ghost)') ? i : -1).filter(i => i >= 0));
-    if (marks.length) { await pg.locator('.tile').nth(marks[(rand() * marks.length) | 0]).click({ force: true }); return true; }
+    if (marks.length) {
+      const target = pg.locator('.tile').nth(marks[(rand() * marks.length) | 0]);
+      await target.click({ force: true });
+      if (await pg.locator('.mark.armed').count()) await target.click({ force: true });   // a losing move: press again to play it anyway
+      return true;
+    }
   }
   return false;
 }
@@ -102,6 +108,50 @@ async function newGame(pg) {
   await pg.reload(); await pg.waitForTimeout(300);
   ok(await pg.getAttribute('#soundBtn', 'aria-pressed') === 'false', 'the sound setting is remembered');
   await pg.context().close();
+
+  /* ---- looking at an enemy piece ---- */
+  pg = await open(browser);
+  await tile(pg, 9).click();                                 // a Moon Scout
+  ok(await pg.locator('.mark.ghost').count() > 0 && await pg.locator('.tile.sel.peek').count() === 1, 'pressing an enemy piece shows where it could go');
+  await pg.locator('.tile:has(.mark.ghost)').first().click({ force: true }); await pg.waitForTimeout(100);
+  ok(await turns(pg) === 0 && await pg.locator('.mark').count() === 0, 'those marks are for looking only');
+  await pg.context().close();
+
+  /* ---- a move that loses at once takes two presses ---- */
+  {
+    // Find, by random play, a two-player position where one piece has both a losing and a safe move.
+    const rand = rng(99); let found = null;
+    for (let g = 0; g < 400 && !found; g++) {
+      let P = E.initial(); const played = [];
+      while (P.winner === E.NONE && played.length < 60 && !found) {
+        const all = E.legalMoves(P), bad = all.filter(m => E.fatal(P, m.m));
+        const pick = bad.find(m => all.some(x => x.from === m.from && !E.fatal(P, x.m)));
+        if (pick && bad.length < all.length) { found = { moves: played.slice(), from: pick.from, to: pick.to }; break; }
+        const m = all[(rand() * all.length) | 0]; played.push(m.m); P = E.play(P, m.m);
+      }
+    }
+    ok(!!found, 'test setup: found a position with a losing move');
+    if (found) {
+      const saved = JSON.stringify({ mode: 'pvp', level: 'normal', sound: false, danger: true, moves: found.moves });
+      pg = await open(browser, null, `try { localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`);
+      const t0 = await turns(pg);
+      await tile(pg, found.from).click({ force: true });
+      ok(await pg.locator('.mark .bang').count() > 0, 'losing moves are badged');
+      await tile(pg, found.to).click({ force: true }); await pg.waitForTimeout(100);
+      ok(await turns(pg) === t0 && await pg.locator('.mark.armed').count() === 1 && await pg.locator('#sub.alert').count() === 1, 'the first press explains instead of moving');
+      ok(/again/.test(await pg.textContent('#sub')), 'and says how to go ahead anyway');
+      await tile(pg, found.to).click({ force: true }); await pg.waitForTimeout(150);
+      ok(await turns(pg) === t0 + 1, 'the second press plays it');
+      // with warnings off there are no badges and one press is enough
+      await pg.click('#undoBtn'); await pg.waitForTimeout(100);
+      await pg.uncheck('#dangerChk');
+      await tile(pg, found.from).click({ force: true });
+      ok(await pg.locator('.mark .bang').count() === 0, 'warnings off: no badges');
+      await tile(pg, found.to).click({ force: true }); await pg.waitForTimeout(150);
+      ok(await turns(pg) === t0 + 1, 'warnings off: one press plays it');
+      await pg.context().close();
+    }
+  }
 
   /* ---- sound effects are scheduled, and muting stops them ---- */
   pg = await open(browser, null, () => {
