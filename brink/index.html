@@ -279,7 +279,14 @@ function evaluate(st, side) {
     } else {
       v = VALUE[p.t] + (3 - cd) * 0.06 - (edge === 0 ? 0.3 * VALUE[p.t] : 0);
     }
+    if (p.t !== T.CROWN) v += 0.06 * (p.s === SUN ? 6 - r : r); // advance toward the enemy
     s += p.s === side ? v : -v;
+  }
+  // Pressure: pieces each side is currently able to shove off the board.
+  for (const sd of [side, 1 - side]) {
+    let thr = 0;
+    for (const m of genMoves(st, sd)) if (m.fall && m.fall.s !== sd) thr += m.fall.t === T.CROWN ? 2.5 : 0.25 * VALUE[m.fall.t];
+    s += (sd === side ? 0.6 : -0.9) * thr;
   }
   return s;
 }
