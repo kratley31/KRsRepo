@@ -186,6 +186,21 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 .check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:12px;cursor:pointer}
 .check input{margin:3px 0 0;accent-color:var(--accent)}
 .record{font-size:13px;color:var(--muted);margin:10px 0 0}
+.linkish{background:none;border:0;padding:0;min-height:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;border-radius:3px}
+.firsttime{font-size:13.5px;margin:8px 0 0}
+.lesson-nav{margin:10px 0 2px}
+.lesson-nav button{flex:1 1 auto;white-space:nowrap;min-height:36px;padding:6px 10px}
+.status-card.lesson{border-color:var(--hint)}
+.status-card.lesson .sub{min-height:6em;color:var(--ink);font-size:14px}
+.status-card.lesson .stages{display:none}
+@media (max-width:860px){
+  /* Lessons carry more text: trim everything else so the board stays on screen. */
+  .in-lesson .tag{display:none}
+  .status-card.lesson .turn{font-size:15.5px}
+  .status-card.lesson .sub{min-height:5.4em}
+  .lesson-nav{margin:8px 0 0}
+}
+.learn{margin:10px 0 4px}
 details summary{cursor:pointer;font-weight:700}
 .rules p,.rules li{font-size:13.5px}
 .rules ul{padding-left:18px;margin:6px 0}
@@ -216,7 +231,13 @@ details summary{cursor:pointer;font-weight:700}
     <div class="turn"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span><span class="thinking" id="thinking" hidden><i></i><i></i><i></i></span></div>
     <p class="sub" id="sub"></p>
     <p class="again" id="again" hidden><button id="againBtn">Play again</button></p>
-    <div class="stagebar">
+    <p class="firsttime" id="firstTime" hidden>New to Brink? <button class="linkish" id="learnBtn2">Take the short lessons</button></p>
+    <div class="lesson-nav row" id="lessonNav" hidden>
+      <button class="ghost" id="lsBack">Back</button>
+      <button class="ghost" id="lsNext">Skip</button>
+      <button class="ghost" id="lsExit">Exit lessons</button>
+    </div>
+    <div class="stagebar" id="stagebar">
       <ol class="stages" id="stages" aria-label="Board size">
         <li>7×7</li><li>5×5</li><li>3×3</li>
         <li class="throne-chip" id="throneChip">Throne asleep</li>
@@ -234,7 +255,7 @@ details summary{cursor:pointer;font-weight:700}
         <div class="pieces" id="pieces" aria-hidden="true"></div>
       </div>
     </div>
-    <div class="fallen">
+    <div class="fallen" id="fallen">
       <span>Sun lost</span><div class="tray" id="trayS" role="img"></div>
       <span>Moon lost</span><div class="tray" id="trayM" role="img"></div>
     </div>
@@ -250,7 +271,7 @@ details summary{cursor:pointer;font-weight:700}
     <p class="sr" id="live" aria-live="polite"></p>
   </section>
 
-  <section class="card controls" aria-label="Game controls">
+  <section class="card controls" id="controlsCard" aria-label="Game controls">
     <div class="row actions">
       <button id="newBtn">New game</button>
       <button class="ghost" id="undoBtn">Undo</button>
@@ -284,6 +305,7 @@ details summary{cursor:pointer;font-weight:700}
     <section class="card rules">
       <details id="rulesBox" open>
         <summary>How to play</summary>
+        <p class="learn"><button class="ghost" id="learnBtn">Learn by playing: 11 short lessons</button></p>
         <p><b>Win</b> by shoving the enemy <b>Crown</b> off the board, or by holding the <b>Throne</b>: keep your Crown on the center square through two of your opponent's turns.</p>
         <ul>
           <li><b>Shove.</b> Nothing is captured. Move into an occupied square and the whole line of pieces ahead slides one square. A piece pushed past the edge <b>falls</b> and is out of the game.</li>
@@ -796,6 +818,23 @@ function BrinkEngine(overrides) {
     if (P.winner === NONE && !gen(P, P.turn, new Int32Array(128))) { P.winner = 1 - P.turn; P.reason = R.STUCK; }
     return P;
   }
+  // Square names: "a1" is Sun's left corner, "g7" Moon's right.
+  const sqOf = name => 'abcdefg'.indexOf(name[0]) + (7 - +name[1]) * 7;
+  // Build a position by hand (the lessons use this). pieces: { c3: 'SR', ... }, side letter S or M, then
+  // C crown, R ram, X rider, L leaper, S scout.
+  function custom(spec) {
+    const P = initial();
+    P.b.fill(0); P.ids.fill(-1);
+    let id = 0;
+    for (const name in spec.pieces) {
+      const v = spec.pieces[name], sq = sqOf(name);
+      P.b[sq] = codeOf(v[0] === 'S' ? SUN : MOON, 'CRXLS'.indexOf(v[1])); P.ids[sq] = id++;
+    }
+    P.turn = spec.turn || SUN; P.shrink = spec.shrink || 0; P.quiet = spec.quiet || 0;
+    P.h0 = spec.h0 || 0; P.h1 = spec.h1 || 0;
+    rehash(P);
+    return P;
+  }
   // Where the piece on `sq` could go if it were its side's turn. Used for your own pieces and to show how an enemy piece moves.
   function movesOf(P, sq) {
     const c = P.b[sq], out = [];
@@ -849,7 +888,7 @@ function BrinkEngine(overrides) {
     NSQ, CENTER, NONE, DRAW, SUN, MOON, CROWN, RAM, RIDER, LEAPER, SCOUT, NAME, WEIGHT, RULES, R, MATE,
     ROW, COL, RING, DR, DC, SIDE_OF, TYPE_OF, codeOf, SHOVE, FALL,
     initial, clone, rehash, gen, make, unmake, fallThreat, inCheck, evaluate, think,
-    legalMoves, play, dangers, throne, describe, crownSq, movesOf, fatal,
+    legalMoves, play, dangers, throne, describe, crownSq, movesOf, fatal, custom, sqOf,
   };
 }
 </script>
@@ -869,6 +908,9 @@ const START = E.initial();
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let lesson = null;     // the lesson in progress, if any: { i, step, done, wait, oops, base }
+let stash = null;      // the real game, set aside while lessons run
+let seen = false, lessonAt = 0;
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
 let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
 let mode = 'ai-sun', level = 'normal', sound = true, danger = true, record = {};
@@ -877,14 +919,14 @@ const pieceEls = new Map();
 
 const KEY = 'brink.v2';
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves })); } catch (e) { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves, seen, lessonAt })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
 }
 
-const humanSide = () => mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
-const isHumanTurn = () => mode === 'pvp' || P.turn === humanSide();
+const humanSide = () => lesson ? SUN : mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
+const isHumanTurn = () => lesson ? (P.turn === SUN && !lesson.wait && !lesson.done) : (mode === 'pvp' || P.turn === humanSide());
 const over = () => P.winner !== NONE;
 const sqn = sq => 'abcdefg'[sq % 7] + (7 - ((sq / 7) | 0));
 const view = sq => flip ? 48 - sq : sq;
@@ -1002,7 +1044,7 @@ function buildTiles() {
 }
 
 function dangerSet() {
-  if (!danger || over() || !isHumanTurn()) return new Set();
+  if ((!danger && !lesson) || over() || !isHumanTurn()) return new Set();
   return new Set(E.dangers(P, P.turn));
 }
 
@@ -1142,9 +1184,16 @@ function advice() {
 }
 
 function renderStatus() {
-  const done = over(), hs = humanSide(), mine = isHumanTurn(), k = P.shrink;
+  const done = over() && !lesson, hs = humanSide(), mine = isHumanTurn(), k = P.shrink;
   let head, sub, alert = false;
-  if (done) {
+  if (lesson) {
+    const L = LESSONS[lesson.i], st = lessonStep();
+    $('turnDot').hidden = false; $('turnDot').className = 'dot sun';
+    head = `Lesson ${lesson.i + 1} of ${LESSONS.length}: ${L.title}`;
+    if (lesson.oops) { sub = lesson.oops; alert = true; }
+    else sub = lesson.done ? L.done : (st && st.say) || lesson.said || '';
+    if (st && st.say) lesson.said = st.say;
+  } else if (done) {
     [head, sub] = resultText();
     $('turnDot').className = 'dot ' + (P.winner === MOON ? 'moon' : 'sun');
     $('turnDot').hidden = P.winner === DRAW;
@@ -1155,8 +1204,21 @@ function renderStatus() {
     [sub, alert] = advice();
   }
   $('status').textContent = head;
-  $('thinking').hidden = done || mine;
+  $('thinking').hidden = done || mine || !!lesson;
   $('sub').textContent = sub; $('sub').classList.toggle('alert', alert && !done);
+  $('statusCard').classList.toggle('lesson', !!lesson);
+  $('statusCard').dataset.sol = lesson && !lesson.done && !lesson.wait && lessonStep() && lessonStep().sol ? lessonStep().sol.join(',') : '';
+  $('lessonNav').hidden = !lesson;
+  document.body.classList.toggle('in-lesson', !!lesson);
+  $('stagebar').hidden = !!lesson && !LESSONS[lesson.i].clock;       // the countdown only matters in one lesson
+  $('firstTime').hidden = !!lesson || seen;
+  $('fallen').hidden = !!lesson;
+  if (lesson) {
+    const last = lesson.i === LESSONS.length - 1;
+    $('lsBack').disabled = lesson.i === 0;
+    $('lsNext').textContent = lesson.done ? (last ? 'Play a game' : 'Next lesson') : 'Skip';
+    $('lsNext').classList.toggle('ghost', !lesson.done);
+  }
 
   const chips = $('stages').children;
   for (let i = 0; i < 3; i++) { chips[i].classList.toggle('on', i === k); chips[i].classList.toggle('past', i < k); }
@@ -1165,8 +1227,8 @@ function renderStatus() {
   $('throneChip').classList.toggle('awake', awake);
 
   const meter = $('meter');
-  meter.hidden = done;
-  if (!done) {
+  meter.hidden = over();
+  if (!over()) {
     const crumbling = k < RULES.maxShrink, limit = crumbling ? RULES.crumbleEvery : RULES.finalDraw, left = limit - P.quiet;
     $('meterText').textContent = crumbling
       ? (left === 1 ? 'Edge crumbles after this turn' : `Edge crumbles in ${left} turns`)
@@ -1191,6 +1253,7 @@ function renderStatus() {
 }
 
 function renderControls() {
+  $('controlsCard').hidden = !!lesson;
   $('undoBtn').disabled = !hist.length;
   $('hintBtn').disabled = over() || busy || !isHumanTurn();
   $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
@@ -1209,6 +1272,11 @@ function renderLog() {
 
 function render() {
   clearNudge();
+  if (lesson) {
+    // Outline the piece to press; after a wrong try, the square to press as well.
+    const st = lessonStep(), from = st && st.sol && isHumanTurn() ? E.sqOf(st.sol[0]) : -1;
+    hint = from < 0 ? null : { from: sel === from ? -1 : from, to: lesson.oops ? E.sqOf(st.sol[1]) : -1 };
+  }
   renderTiles(); renderPieces(); renderStatus(); renderControls();
 }
 
@@ -1244,12 +1312,9 @@ function describeMove(P0, Q) {
   return { text, loud: !!(L.fallen || L.collapsed) };
 }
 
-function commit(m) {
-  const P0 = P, Q = E.play(P, m), L = Q.last;
-  hist.push(P0); moves.push(m);
-  P = Q; sel = -1; legal = []; hint = null; peek = false; armed = -1;
-  const line = describeMove(P0, Q);
-  logLines.push(line); renderLog();
+// Sound and shake for the move that led to position Q.
+function effects(Q) {
+  const L = Q.last;
   if (L.collapsed) {
     play('collapse');
     boardEl.classList.remove('quake'); void boardEl.offsetWidth; boardEl.classList.add('quake');
@@ -1259,6 +1324,16 @@ function commit(m) {
     }
   } else if (L.fallen) { play('shove'); play('fall'); }
   else play(L.shove ? 'shove' : 'move');
+}
+
+function commit(m) {
+  const P0 = P, Q = E.play(P, m), L = Q.last;
+  hist.push(P0); moves.push(m);
+  P = Q; sel = -1; legal = []; hint = null; peek = false; armed = -1;
+  const line = describeMove(P0, Q);
+  logLines.push(line); renderLog();
+  seen = true;
+  effects(Q);
   render(); save();
   let said = line.text + '.';
   if (over()) { said += ' ' + resultText().join(' '); finish(); } else maybeAI();
@@ -1280,7 +1355,7 @@ function finish() {
 function cancelAI() { ai.cancel(); clearTimeout(aiTimer); busy = false; }
 
 function maybeAI() {
-  if (over() || isHumanTurn()) { busy = false; return; }
+  if (lesson || over() || isHumanTurn()) { busy = false; return; }
   busy = true; renderStatus(); renderControls();
   const P0 = P, t0 = performance.now();
   ai.think(P, LEVELS[level]).then(r => {
@@ -1294,7 +1369,7 @@ function maybeAI() {
 // If every move loses there is nothing to warn about, so that comes back empty too.
 function fatalMoves() {
   const out = new Map();
-  if (!danger) return out;
+  if (!danger || lesson) return out;
   const all = E.legalMoves(P);
   for (const m of all) { const why = E.fatal(P, m.m); if (why) out.set(m.m, why); }
   return out.size === all.length ? new Map() : out;
@@ -1309,6 +1384,7 @@ function select(sq) {
 }
 
 function onTile(sq) {
+  if (lesson) { lessonTile(sq); return; }
   if (busy || over() || !isHumanTurn()) return;
   if (sel >= 0 && !peek) {
     const m = legal.find(x => x.to === sq);
@@ -1319,6 +1395,160 @@ function onTile(sq) {
     }
   }
   const code = P.b[sq];
+  select(code && sq !== sel ? sq : -1);
+}
+
+/* ================= lessons ================= */
+// Each lesson is a small position and a script. A step is either the player's (say what to do, `want` decides
+// whether a move counts, `sol` is one move that does) or the other side's scripted reply.
+const TYPE = code => TYPE_OF[code];
+const LESSONS = [
+  { title: 'Moving',
+    setup: { pieces: { d1: 'SC', c2: 'SS', d2: 'SS', e2: 'SS', d7: 'MC', c6: 'MS', d6: 'MS', e6: 'MS' } },
+    steps: [{ say: 'Press your Scout in the middle, then press a green dot. A Scout steps one square up, down, left or right.',
+      want: (m, P0) => TYPE(P0.b[m.from]) === E.SCOUT && !m.shove, sol: ['d2', 'd3'], oops: 'Press a Scout, then one of its green dots.' }],
+    done: 'That is a move. You and your opponent take turns, one piece each.' },
+  { title: 'Sliding and jumping',
+    setup: { pieces: { d1: 'SC', b2: 'SR', f2: 'SX', d2: 'SL', d7: 'MC', a7: 'MS' } },
+    steps: [
+      { say: 'The Ram, the square with a plus, slides any distance along its row or column. Slide it.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.RAM, sol: ['b2', 'b5'], oops: 'Move the Ram: it is the square with a plus.' },
+      { reply: ['a7', 'a6'] },
+      { say: 'The Rider, the X, slides diagonally. Move it.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.RIDER, sol: ['f2', 'e3'], oops: 'Move the Rider: it is the X.' },
+      { reply: ['a6', 'a5'] },
+      { say: 'The Leaper, the arc, jumps exactly two squares in any direction, even over other pieces. Jump it.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.LEAPER, sol: ['d2', 'd4'], oops: 'Move the Leaper: it is the arc.' },
+    ],
+    done: 'The last piece, the Crown, steps one square in any direction. The small dots on each piece show its weight, which matters next.' },
+  { title: 'Shoving',
+    setup: { pieces: { d1: 'SC', c3: 'SS', c4: 'MS', d7: 'MC' } },
+    steps: [{ say: 'Nothing is ever captured in Brink. You shove instead. Move your Scout into the Moon Scout above it. A red ring marks a shove.',
+      want: m => m.shove, sol: ['c3', 'c4'], oops: 'Move your Scout up, into the Moon Scout.' }],
+    done: 'The Moon Scout was pushed one square and your Scout took its place. A shove moves the whole line of pieces in front of you.' },
+  { title: 'Weight',
+    setup: { pieces: { d1: 'SC', c1: 'SR', c3: 'SS', c4: 'MX', d7: 'MC' } },
+    steps: [{ say: 'A piece can only shove a line that weighs no more than it does. Your Scout weighs 1, so it cannot shove the Rider, which weighs 2. Your Ram weighs 3. Slide it up into your own Scout to shove both at once.',
+      want: (m, P0) => TYPE(P0.b[m.from]) === E.RAM && m.pushed.length === 2, sol: ['c1', 'c3'], oops: 'Use the Ram at the bottom. Slide it up the column into your Scout.' }],
+    done: '1 + 2 = 3, so the Ram managed it. Your own pieces count toward the weight, and you can shove them too.' },
+  { title: 'Off the edge',
+    setup: { pieces: { d1: 'SC', b3: 'SR', b7: 'MS', e7: 'MC' } },
+    steps: [{ say: 'A piece pushed past the edge falls off and is out of the game. A filled red ring means something will fall. Slide your Ram up into the Moon Scout.',
+      want: m => m.fallSq >= 0, sol: ['b3', 'b7'], oops: 'Slide the Ram all the way up, into the Moon Scout on the edge.' }],
+    done: 'Gone for good. The squares on the edge are the dangerous ones.' },
+  { title: 'Winning',
+    setup: { pieces: { d2: 'SC', c5: 'SR', g5: 'MC', f7: 'MS' } },
+    steps: [{ say: 'Shove the enemy Crown off the board and you win. Their Crown is standing on the edge. Finish it.',
+      want: (m, P0, Q) => Q.winner === SUN, sol: ['c5', 'g5'], oops: 'Slide your Ram along the row into the Moon Crown.' }],
+    done: 'You win the moment the enemy Crown falls. The same can happen to you, so watch your own Crown.' },
+  { title: 'Danger',
+    setup: { pieces: { e1: 'SC', e6: 'MR', b2: 'SS', a7: 'MC' } },
+    steps: [{ say: 'A red ring around a piece means it can be shoved off next turn. Here the Moon Ram can slide down the column and push your Crown off. Step your Crown out of the way.',
+      want: (m, P0) => TYPE(P0.b[m.from]) === E.CROWN && !E.fatal(P0, m.m), sol: ['e1', 'd2'], oops: 'Move your Crown, and to a square where the Ram cannot push it off.' }],
+    done: 'Safe. The game warns you like this unless you turn the warnings off.' },
+  { title: 'Bracing',
+    setup: { pieces: { d1: 'SC', c2: 'SX', d3: 'MX', g7: 'MC', a6: 'MS' } },
+    steps: [{ say: 'Shove the Moon Rider with your Rider.',
+      want: (m, P0) => m.shove && TYPE(P0.b[m.from]) === E.RIDER, sol: ['c2', 'd3'], oops: 'Slide your Rider diagonally into the Moon Rider.' }],
+    done: 'Your Rider now has a dashed ring: it is braced. A piece that has just shoved cannot be shoved on the very next turn, so Moon cannot simply shove you straight back. The ring lasts one turn.' },
+  { title: 'The crumbling edge',
+    setup: { pieces: { d1: 'SC', c1: 'SS', c3: 'SR', d6: 'MC', a7: 'MS', e5: 'MX' }, quiet: 17 },
+    steps: [
+      { say: 'After 20 turns with nothing falling, the outer ring of squares collapses and takes everything on it down. The meter says 3 turns are left and the tiles are shaking. Step your Crown inward.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.CROWN && RING[m.to] >= 1, sol: ['d1', 'd2'], oops: 'Move your Crown off the outer ring.' },
+      { reply: ['d6', 'd5'] },
+      { say: 'One turn left. Your Scout is still on the outer ring. Bring it in too.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.SCOUT && RING[m.to] >= 1, sol: ['c1', 'c2'], oops: 'Move your Scout off the outer ring.' },
+    ],
+    clock: true,
+    done: 'The outer ring is gone and the board is now 5 by 5. Moon left a Scout on it, so that fell. The Throne in the middle has woken up, which is the last thing to learn.' },
+  { title: 'The Throne',
+    setup: { pieces: { c3: 'SC', b2: 'SS', f6: 'MC', f2: 'MS' }, shrink: 1 },
+    steps: [
+      { say: 'Once the Throne is awake there is a second way to win: keep your Crown on the middle square through two enemy turns. Step your Crown onto the Throne.',
+        want: (m, P0) => TYPE(P0.b[m.from]) === E.CROWN && m.to === CENTER, sol: ['c3', 'd4'], oops: 'Step your Crown onto the gold square in the middle.' },
+      { reply: ['f2', 'f3'] },
+      { say: 'One enemy turn survived. Now move your Scout, so that your Crown stays where it is.',
+        want: (m, P0) => TYPE(P0.b[m.from]) !== E.CROWN, sol: ['b2', 'b3'], oops: 'Leave the Crown on the Throne. Move the Scout.' },
+      { reply: ['f3', 'f4'] },
+    ],
+    done: 'Two enemy turns survived on the Throne: you win. Your opponent will try to shove your Crown off it before then.' },
+  { title: 'Off the Throne',
+    setup: { pieces: { b4: 'SR', c2: 'SC', d4: 'MC', f6: 'MS', b6: 'MR' }, shrink: 1, h1: 1 },
+    steps: [{ say: 'Now Moon\u2019s Crown is on the Throne, and it has already survived one of your turns. Knock it off now or you lose. It weighs 2, so a Scout is too light: use your Ram.',
+      want: (m, P0, Q) => Q.b[CENTER] !== E.codeOf(MOON, E.CROWN), sol: ['b4', 'd4'], oops: 'That leaves the Crown on the Throne. Slide your Ram along the row into it.' }],
+    done: 'Your Ram shoved the Crown off and now stands on the Throne itself. That is the whole game. Good luck.' },
+];
+const lessonStep = () => lesson ? LESSONS[lesson.i].steps[lesson.step] : null;
+
+function openLesson(i) {
+  lesson = { i, step: 0, done: false, wait: false, oops: '', said: '' };
+  lessonAt = i; seen = true;
+  P = E.custom(LESSONS[i].setup);
+  sel = -1; legal = []; hint = null; peek = false; armed = -1;
+  for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
+  render(); save();
+  $('live').textContent = `Lesson ${i + 1}: ${LESSONS[i].title}. ${LESSONS[i].steps[0].say}`;
+}
+function startLessons() {
+  cancelAI();
+  if (!lesson) {
+    stash = { P, flip };
+    if (flip) { flip = false; buildTiles(); }
+  }
+  openLesson(lessonAt < LESSONS.length ? lessonAt : 0);
+  $('statusCard').scrollIntoView({ block: 'nearest' });
+}
+function exitLessons(thenPlay) {
+  if (!lesson) return;
+  lesson = null;
+  P = stash.P;
+  if (stash.flip !== flip) { flip = stash.flip; buildTiles(); }
+  stash = null;
+  sel = -1; legal = []; hint = null; peek = false; armed = -1;
+  for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
+  render(); save();
+  if (thenPlay) newGame(); else maybeAI();
+}
+function lessonAdvance() {
+  lesson.step++;
+  const st = lessonStep();
+  if (!st) {
+    lesson.done = true;
+    if (lesson.i === LESSONS.length - 1) lessonAt = 0;
+    render(); save();
+    $('live').textContent = LESSONS[lesson.i].done;
+    return;
+  }
+  if (!st.reply) { render(); $('live').textContent = st.say; return; }
+  // The other side's scripted reply, after a beat.
+  const mine = lesson;
+  lesson.wait = true; render();
+  setTimeout(() => {
+    if (lesson !== mine) return;
+    const m = E.legalMoves(P).find(x => x.from === E.sqOf(st.reply[0]) && x.to === E.sqOf(st.reply[1]));
+    lesson.wait = false;
+    if (m) { P = E.play(P, m.m); effects(P); if (over()) play('win'); }
+    lessonAdvance();
+  }, 850);
+}
+function lessonTile(sq) {
+  const st = lessonStep();
+  if (!isHumanTurn() || !st || st.reply) return;
+  if (sel >= 0 && !peek) {
+    const m = legal.find(x => x.to === sq);
+    if (m) {
+      const Q = E.play(P, m.m);
+      if (!st.want(m, P, Q)) { lesson.oops = st.oops || 'That is a legal move, but not the one this lesson is after.'; render(); $('live').textContent = lesson.oops; return; }
+      lesson.oops = '';
+      P = Q; sel = -1; legal = [];
+      effects(Q); if (over()) play('win');
+      lessonAdvance();
+      return;
+    }
+  }
+  const code = P.b[sq];
+  lesson.oops = '';
   select(code && sq !== sel ? sq : -1);
 }
 
@@ -1393,6 +1623,15 @@ $('newBtn').onclick = () => {
 $('undoBtn').onclick = undo;
 $('hintBtn').onclick = askHint;
 $('againBtn').onclick = newGame;
+$('learnBtn').onclick = startLessons;
+$('learnBtn2').onclick = startLessons;
+$('lsExit').onclick = () => exitLessons(false);
+$('lsBack').onclick = () => { if (lesson && lesson.i > 0) openLesson(lesson.i - 1); };
+$('lsNext').onclick = () => {
+  if (!lesson) return;
+  if (lesson.i < LESSONS.length - 1) openLesson(lesson.i + 1);
+  else { lessonAt = 0; exitLessons(lesson.done); }
+};
 $('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (sound) play('move'); };
 $('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
 $('level').onchange = e => { level = e.target.value; renderControls(); save(); };
@@ -1434,6 +1673,8 @@ $('ptable').innerHTML = [
   if (LEVELS[s.level]) level = s.level;
   if (typeof s.sound === 'boolean') sound = s.sound;
   if (typeof s.danger === 'boolean') danger = s.danger;
+  seen = !!s.seen || (Array.isArray(s.moves) && s.moves.length > 0);
+  if (Number.isInteger(s.lessonAt) && s.lessonAt >= 0 && s.lessonAt < LESSONS.length) lessonAt = s.lessonAt;
   if (s.record && typeof s.record === 'object') {
     for (const lv of Object.keys(LEVELS)) { const r = s.record[lv]; if (r) record[lv] = { w: r.w | 0, l: r.l | 0, d: r.d | 0 }; }
   }

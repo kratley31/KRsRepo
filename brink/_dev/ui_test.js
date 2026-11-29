@@ -109,6 +109,43 @@ async function newGame(pg) {
   ok(await pg.getAttribute('#soundBtn', 'aria-pressed') === 'false', 'the sound setting is remembered');
   await pg.context().close();
 
+  /* ---- lessons ---- */
+  pg = await open(browser);
+  ok(await pg.locator('#firstTime').isVisible(), 'first visit: the lessons are offered');
+  await pg.click('#learnBtn2');
+  ok((await pg.textContent('#status')).startsWith('Lesson 1 of') && !(await pg.locator('#controlsCard').isVisible()), 'lessons open, game controls step aside');
+  const total = +(await pg.textContent('#status')).match(/of (\d+)/)[1];
+  // lesson 1: a wrong sort of move is refused with an explanation
+  await tile(pg, E.sqOf('d1')).click({ force: true }); await tile(pg, E.sqOf('c1')).click({ force: true }); await pg.waitForTimeout(100);
+  ok(await pg.locator('#sub.alert').count() === 1 && (await pg.textContent('#lsNext')) === 'Skip', 'a move that misses the point is refused and explained');
+  for (let i = 0; i < total; i++) {
+    let label = 'Skip';
+    for (let guard = 0; guard < 12 && label === 'Skip'; guard++) {
+      await pg.waitForFunction(() => document.getElementById('statusCard').dataset.sol || document.getElementById('lsNext').textContent !== 'Skip', null, { timeout: 6000 }).catch(() => {});
+      label = await pg.textContent('#lsNext');
+      if (label !== 'Skip') break;
+      const sol = (await pg.getAttribute('#statusCard', 'data-sol')).split(',');
+      if (sol.length < 2) break;
+      await tile(pg, E.sqOf(sol[0])).click({ force: true }); await tile(pg, E.sqOf(sol[1])).click({ force: true });
+      await pg.waitForTimeout(120);
+      label = await pg.textContent('#lsNext');
+    }
+    ok(label === (i === total - 1 ? 'Play a game' : 'Next lesson'), `lesson ${i + 1} of ${total} can be completed (${(await pg.textContent('#status')).split(': ')[1]})`);
+    ok((await pg.textContent('#sub')).length > 20, `lesson ${i + 1} ends with an explanation`);
+    if (i < total - 1) await pg.click('#lsNext');
+  }
+  await pg.click('#lsNext'); await pg.waitForTimeout(200);
+  ok((await pg.textContent('#status')).startsWith('Your move') && await pg.locator('#controlsCard').isVisible() && await turns(pg) === 0, 'after the last lesson a real game starts');
+  // leaving lessons part-way gives the game back as it was
+  await move(pg, 38, 31); await idle(pg);
+  const mid = await turns(pg), piecesBefore = await pg.locator('.piece').count();
+  await pg.click('#learnBtn'); await pg.waitForTimeout(100);
+  await pg.click('#lsNext'); await pg.click('#lsExit'); await pg.waitForTimeout(200);
+  ok(await turns(pg) === mid && await pg.locator('.piece').count() === piecesBefore && (await pg.textContent('#status')).startsWith('Your move'), 'leaving the lessons restores the game in progress');
+  await pg.reload(); await pg.waitForTimeout(300);
+  ok(await turns(pg) === mid && !(await pg.locator('#firstTime').isVisible()), 'and it is still saved; the lessons offer is not repeated');
+  await pg.context().close();
+
   /* ---- looking at an enemy piece ---- */
   pg = await open(browser);
   await tile(pg, 9).click();                                 // a Moon Scout

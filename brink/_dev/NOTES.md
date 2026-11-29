@@ -51,12 +51,14 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Tests and notes moved into the repo.
 - Moves that lose at once get a "!" badge and need a second press (the first explains why).
   Pressing an enemy piece shows, in grey, where it could go. Both are part of the warnings setting.
+- Eleven interactive lessons on the real board (LESSONS in index.html). Each step has a `want`
+  test and a `sol` move; ui_test.js plays every lesson through its `sol` moves. The game in
+  progress is set aside while lessons run and comes back on exit.
 
 ## Backlog (most valuable first)
 
-1. Interactive lessons for first-time players (move, shove, weight, edge, brace, crumble, Throne).
-2. Step back and forward through a finished game.
-3. Puzzles: win in two, generated from computer games.
-4. Share a game as a link.
-5. Measure Expert at its real setting; look at the 54% first-move edge.
-6. Installable on a phone home screen.
+1. Step back and forward through a finished game.
+2. Puzzles: win in two, generated from computer games.
+3. Share a game as a link.
+4. Measure Expert at its real setting; look at the 54% first-move edge.
+5. Installable on a phone home screen.
