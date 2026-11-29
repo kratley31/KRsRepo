@@ -50,6 +50,10 @@ Things tried and dropped:
   false`): games got a quarter shorter (58 turns against 77) but the first player won 171 of
   296 decisive games, so it stays as it is. Computers do sacrifice a Scout to buy time about
   once a game; that is part of the game.
+- A quick game starting on the 5x5 board with a smaller army (several arrangements). With the
+  usual 20-turn count games were no shorter (52 to 79 turns against 77) and draws rose to
+  between 5% and 20%. With a 12-turn count they were shorter (34 to 53 turns) but the first
+  player won 59% to 70%. Nothing balanced turned up, so there is no quick mode.
 - A shuffled back row (as in Chess960): the first player won 261 of 392 decisive games. Most
   shuffles put a Ram on an open column or a Rider on a long diagonal, and the first move
   shoves a piece straight off. The standard row avoids both, which leaves almost nothing to
@@ -112,11 +116,25 @@ lesson wording are judged by the computer and by reading, not by watching player
 - Watch mode: the computer plays both sides (on Auto it uses the Hard rung).
 - A piece in danger is marked with a red triangle; it used to be a red ring, which looked like
   a shove target.
+- A Crown holding the Throne shows its progress as pips on the square, and a reply that leaves
+  the player something urgent plays a soft warning sound.
 - og-image.png is the link preview, with the same tags as the other pages on the site. To remake
   it: `node make_og.js`, then shrink the result to 1200x630 (for example with Pillow:
   `Image.open(f).convert('RGB').resize((1200, 630), Image.LANCZOS).save(f, optimize=True)`).
 
-## Backlog (most valuable first)
+## Backlog
 
-1. Nothing pressing. Ideas: a short written explanation for each puzzle answer; an opening
-   book for variety; offline play (needs a service worker, which was left out on purpose).
+Nothing left that is clearly worth doing and can be checked here. What remains:
+
+Needs the site owner's say-so:
+- A link to the game from the site's home page (and a line on accessibility.html if wanted).
+- Offline play. It needs a service worker, which cannot be tested from a file and was left out.
+
+Cannot be done where this was built:
+- Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
+- Safari and Firefox.
+
+Small ideas, none pressing:
+- A written explanation for each puzzle's answer.
+- A lesson on sacrificing a Scout to restart the crumble count.
+- Achievements (win by Throne, solve every puzzle, beat each level).

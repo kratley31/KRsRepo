@@ -106,6 +106,10 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 /* The pulse grows over the squares around the Throne, so it must not catch presses meant for them. */
 .tile.throne.waking::before{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid var(--throne);animation:wake 1.3s ease-out 2 both;pointer-events:none}
 @keyframes wake{from{scale:1;opacity:.95}to{scale:2.3;opacity:0}}
+/* A Crown holding the Throne: one pip a turn survived, shown on the square's top edge. */
+.hold{position:absolute;left:0;right:0;top:-9%;display:flex;justify-content:center;gap:8%;pointer-events:none;z-index:5}
+.hold i{width:17%;aspect-ratio:1;border-radius:50%;border:2px solid var(--throne);background:var(--abyss);box-sizing:border-box}
+.hold i.on{background:var(--throne)}
 .tile:focus-visible{outline:3px solid var(--sel);outline-offset:-3px;z-index:1}
 .tile.last{box-shadow:inset 0 0 0 999px var(--last), inset 0 0 0 2px rgba(0,0,0,.1), 0 3px 0 rgba(0,0,0,.28)}
 .tile.sel{box-shadow:inset 0 0 0 4px var(--sel), 0 3px 0 rgba(0,0,0,.28)}
@@ -1089,6 +1093,7 @@ const sfx = (() => {
     win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.08, 0.5 + i * 0.12)); },
     lose() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.3, 0.08, 0.5 + i * 0.17)); },
     draw() { tone('triangle', 392, 392, 0.3, 0.07, 0.5); tone('triangle', 392, 392, 0.3, 0.07, 0.8); },
+    warn() { tone('square', 660, 660, 0.09, 0.035, 0.35); tone('square', 520, 520, 0.14, 0.035, 0.47); },
   };
 })();
 function play(name) { if (sound) { try { sfx[name](); } catch (e) { /* audio is optional */ } } }
@@ -1167,7 +1172,14 @@ function renderTiles() {
     else if (m) label += (m.shove ? (m.fallSq >= 0 ? `. Shove here: ${pieceName(m.fallCode)} falls` : '. Shove here') : '. Move here') + (m.fatal ? '. Warning: this loses at once' : '');
     t.setAttribute('aria-label', label);
   }
-  tiles[view(CENTER)].classList.toggle('dormant', k < RULES.throneFrom);
+  const throneTile = tiles[view(CENTER)], th = E.throne(P);
+  throneTile.classList.toggle('dormant', k < RULES.throneFrom);
+  const oldHold = throneTile.querySelector('.hold'); if (oldHold) oldHold.remove();
+  if (th && !done) {
+    let pips = '';
+    for (let i = 0; i < RULES.hold; i++) pips += `<i${i < RULES.hold - th.left ? ' class="on"' : ''}></i>`;
+    throneTile.insertAdjacentHTML('beforeend', `<span class="hold" aria-hidden="true">${pips}</span>`);
+  }
   // Labels sit just outside the bottom and left edges of the board that is left.
   const labels = $('coords').children, pct = x => (x * 100 / 7).toFixed(2) + '%';
   for (let i = 0; i < 7; i++) {
@@ -1523,7 +1535,12 @@ function commit(m) {
   effects(Q);
   render(); save();
   let said = line.text + '.';
-  if (over()) { said += ' ' + resultText().join(' '); finish(); } else maybeAI();
+  if (over()) { said += ' ' + resultText().join(' '); finish(); }
+  else {
+    // A reply that leaves the player something urgent gets a soft warning sound, and is read out.
+    if (humanSide() !== null && isHumanTurn()) { const [text, urgent] = advice(); if (urgent) { play('warn'); said += ' ' + text; } }
+    maybeAI();
+  }
   $('live').textContent = said;
 }
 
