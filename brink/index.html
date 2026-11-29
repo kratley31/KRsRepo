@@ -46,7 +46,16 @@ main{max-width:1040px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-tem
 .board{position:relative;width:100%;aspect-ratio:1/1;max-width:620px;margin:0 auto}
 .tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
 .tile{all:unset;position:relative;cursor:pointer;background:var(--tile);box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.18);border-radius:6px;margin:2px}
-.tile.edge{background:linear-gradient(var(--tile-edge),var(--tile-edge)),var(--tile);background-blend-mode:normal}
+.tile{transition:opacity .6s ease .15s, transform .6s ease .15s}
+.tile.edge{background:var(--tile-edge)}
+.tile.gone{opacity:0;transform:scale(.5) rotate(8deg);pointer-events:none}
+.tile.shaky{animation:shake .5s ease-in-out infinite alternate}
+@keyframes shake{from{transform:translate(-1px,0) rotate(-1deg)}to{transform:translate(1px,1px) rotate(1deg)}}
+@media (prefers-reduced-motion: reduce){.tile.shaky{animation:none;outline:2px dashed var(--shove);outline-offset:-4px}}
+.crumble{margin-top:8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.crumble .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.crumble .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.crumble.warn{color:var(--shove)}.crumble.warn .bar i{background:var(--shove)}
 .tile.throne{background:radial-gradient(circle,var(--throne) 0 30%,transparent 31%),var(--tile-hi)}
 .tile.throne::after{content:"";position:absolute;inset:16%;border:2px dashed var(--throne);border-radius:50%;opacity:.9}
 .tile:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
@@ -69,6 +78,7 @@ main{max-width:1040px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-tem
 .piece.moon .body{fill:var(--moon-fill);stroke:var(--moon-ink)}
 .piece.moon .ink{stroke:var(--moon-ink);fill:none}
 .piece.moon .inkf{fill:var(--moon-ink)}
+.piece.crumbling{transform:translateY(40%) scale(.1);opacity:0;transition:transform .7s ease-in .15s,opacity .7s ease-in .15s}
 .piece.falling{transform:scale(.15) rotate(70deg);opacity:0;transition:left .24s ease,top .24s ease,transform .5s ease .22s,opacity .5s ease .22s}
 .piece.lift{transform:translateY(-6%) scale(1.06);z-index:4}
 
@@ -121,6 +131,7 @@ details summary{cursor:pointer;font-weight:700}
     <div class="card">
       <div class="status"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span></div>
       <div class="sub" id="sub"></div>
+      <div class="crumble" id="crumble"><span id="crumbleText"></span><span class="bar"><i id="crumbleBar"></i></span></div>
       <div class="fallen">
         <div>Sun pieces lost<div class="tray" id="trayS"></div></div>
         <div>Moon pieces lost<div class="tray" id="trayM"></div></div>
@@ -156,7 +167,9 @@ details summary{cursor:pointer;font-weight:700}
           <li>Nothing is captured. Move into an occupied square to <b>shove</b>: the whole line of pieces ahead moves one square in the direction you're moving. A piece pushed past the edge <b>falls</b> and is out of the game.</li>
           <li><b>Weight:</b> you can shove a line only if its total weight is at most your piece's weight. Weight is shown by the pips on each token. Your own pieces count toward the weight, and you may shove them, but you can never push your own Crown off.</li>
           <li>Sliding pieces stop at the first piece they reach. They may shove that piece.</li>
-          <li>A player with no legal move loses. After 50 moves each with no piece falling, the game is a draw.</li>
+          <li><b>The edge crumbles.</b> After every 10 moves each (20 turns) with no piece falling, the outer ring of squares collapses and everything on it falls. This can happen twice, shrinking the board 7×7 → 5×5 → 3×3. If your Crown goes down with it, you lose.</li>
+          <li><b>Final board:</b> on the 3×3 board, a Crown only has to hold the Throne through <b>one</b> enemy turn. If 20 moves each pass there with no piece falling, the game is a draw.</li>
+          <li>A player with no legal move loses.</li>
         </ul>
         <div class="ptable" id="ptable"></div>
       </details>
@@ -179,8 +192,10 @@ const WEIGHT = [2, 3, 2, 1, 1];
 const VALUE = [0, 4.2, 3.2, 2.4, 1];
 const ORTH = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ALL = ORTH.concat(DIAG);
 const SUN = 0, MOON = 1, SIDE = ['Sun', 'Moon'];
-const HOLD_TO_WIN = 2, QUIET_LIMIT = 100;
-const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+const CRUMBLE_EVERY = 20, MAX_SHRINK = 2, FINAL_DRAW = 40;
+// On the final 3×3 board the Throne only has to survive one enemy turn.
+const holdToWin = shrink => shrink >= MAX_SHRINK ? 1 : 2;
+const inb = (r, c, k = 0) => r >= k && r < N - k && c >= k && c < N - k;
 
 function initialState() {
   const cells = Array(49).fill(null); let id = 0;
@@ -193,18 +208,19 @@ function initialState() {
     cells[7 + c] = { id: id++, t: T.SCOUT, s: MOON };
     cells[35 + c] = { id: id++, t: T.SCOUT, s: SUN };
   }
-  return { cells, turn: SUN, ply: 0, winner: null, reason: '', last: null, quiet: 0, hold: [0, 0] };
+  return { cells, turn: SUN, ply: 0, winner: null, reason: '', last: null, quiet: 0, hold: [0, 0], shrink: 0 };
 }
 
-function tryTarget(cells, ms, from, p, r, c, dr, dc) {
-  if (!inb(r, c)) return;
+// k = how many outer rings have crumbled away; squares inside the remaining board are "on the board".
+function tryTarget(cells, k, ms, from, p, r, c, dr, dc) {
+  if (!inb(r, c, k)) return;
   const to = r * 7 + c;
   if (!cells[to]) { ms.push({ from, to, dr, dc, shove: false }); return; }
   let w = 0, n = 0, rr = r, cc = c;
-  while (inb(rr, cc) && cells[rr * 7 + cc]) { w += WEIGHT[cells[rr * 7 + cc].t]; n++; rr += dr; cc += dc; }
+  while (inb(rr, cc, k) && cells[rr * 7 + cc]) { w += WEIGHT[cells[rr * 7 + cc].t]; n++; rr += dr; cc += dc; }
   if (w > WEIGHT[p.t]) return;
   let fall = null;
-  if (!inb(rr, cc)) {
+  if (!inb(rr, cc, k)) {
     fall = cells[(rr - dr) * 7 + (cc - dc)];
     if (fall.t === T.CROWN && fall.s === p.s) return;
   }
@@ -212,19 +228,19 @@ function tryTarget(cells, ms, from, p, r, c, dr, dc) {
 }
 
 function genMoves(st, side) {
-  const ms = [], cells = st.cells;
+  const ms = [], cells = st.cells, k = st.shrink;
   for (let i = 0; i < 49; i++) {
     const p = cells[i]; if (!p || p.s !== side) continue;
     const r = (i / 7) | 0, c = i % 7;
     if (p.t === T.CROWN || p.t === T.SCOUT) {
-      for (const [dr, dc] of (p.t === T.CROWN ? ALL : ORTH)) tryTarget(cells, ms, i, p, r + dr, c + dc, dr, dc);
+      for (const [dr, dc] of (p.t === T.CROWN ? ALL : ORTH)) tryTarget(cells, k, ms, i, p, r + dr, c + dc, dr, dc);
     } else if (p.t === T.LEAPER) {
-      for (const [dr, dc] of ALL) tryTarget(cells, ms, i, p, r + 2 * dr, c + 2 * dc, dr, dc);
+      for (const [dr, dc] of ALL) tryTarget(cells, k, ms, i, p, r + 2 * dr, c + 2 * dc, dr, dc);
     } else {
       for (const [dr, dc] of (p.t === T.RAM ? ORTH : DIAG)) {
         let rr = r + dr, cc = c + dc;
-        while (inb(rr, cc)) {
-          if (cells[rr * 7 + cc]) { tryTarget(cells, ms, i, p, rr, cc, dr, dc); break; }
+        while (inb(rr, cc, k)) {
+          if (cells[rr * 7 + cc]) { tryTarget(cells, k, ms, i, p, rr, cc, dr, dc); break; }
           ms.push({ from: i, to: rr * 7 + cc, dr, dc, shove: false });
           rr += dr; cc += dc;
         }
@@ -234,16 +250,18 @@ function genMoves(st, side) {
   return ms;
 }
 
+const ring = i => { const r = (i / 7) | 0, c = i % 7; return Math.min(r, c, 6 - r, 6 - c); };
+
 function apply(st, m) {
-  const cells = st.cells.slice();
+  const cells = st.cells.slice(), k = st.shrink;
   const p = cells[m.from]; cells[m.from] = null;
   let fallen = null;
   if (m.shove) {
     let r = (m.to / 7) | 0, c = m.to % 7; const line = [];
-    while (inb(r, c) && cells[r * 7 + c]) { line.push([r, c]); r += m.dr; c += m.dc; }
-    for (let k = line.length - 1; k >= 0; k--) {
-      const [lr, lc] = line[k], q = cells[lr * 7 + lc], nr = lr + m.dr, nc = lc + m.dc;
-      if (inb(nr, nc)) cells[nr * 7 + nc] = q; else fallen = { piece: q, r: lr, c: lc };
+    while (inb(r, c, k) && cells[r * 7 + c]) { line.push([r, c]); r += m.dr; c += m.dc; }
+    for (let j = line.length - 1; j >= 0; j--) {
+      const [lr, lc] = line[j], q = cells[lr * 7 + lc], nr = lr + m.dr, nc = lc + m.dc;
+      if (inb(nr, nc, k)) cells[nr * 7 + nc] = q; else fallen = { piece: q, r: lr, c: lc };
       cells[lr * 7 + lc] = null;
     }
   }
@@ -251,35 +269,48 @@ function apply(st, m) {
   const next = 1 - st.turn;
   let winner = null, reason = '';
   if (fallen && fallen.piece.t === T.CROWN) { winner = st.turn; reason = 'crown'; }
+
+  // Crumbling edge: too long without a fall and the outer ring collapses.
+  let quiet = fallen ? 0 : st.quiet + 1, shrink = k, collapsed = null;
+  if (winner === null && quiet >= CRUMBLE_EVERY && k < MAX_SHRINK) {
+    collapsed = [];
+    for (let i = 0; i < 49; i++) if (ring(i) === k && cells[i]) { collapsed.push({ piece: cells[i], r: (i / 7) | 0, c: i % 7 }); cells[i] = null; }
+    shrink = k + 1; quiet = 0;
+    const lost = collapsed.filter(f => f.piece.t === T.CROWN).map(f => f.piece.s);
+    if (lost.length === 2) { winner = -1; reason = 'bothcrowns'; }
+    else if (lost.length === 1) { winner = 1 - lost[0]; reason = 'crumble'; }
+  }
+
   // Throne: count how many of its own turns a Crown has started on the center square.
   const hold = st.hold.slice();
   const onThrone = cells[CENTER] && cells[CENTER].t === T.CROWN ? cells[CENTER].s : -1;
-  hold[1 - onThrone] = 0;
   if (onThrone === -1) hold[0] = hold[1] = 0;
-  else if (onThrone === next) hold[next]++;
-  if (winner === null && hold[next] >= HOLD_TO_WIN) { winner = next; reason = 'throne'; }
-  const quiet = fallen ? 0 : st.quiet + 1;
-  const ns = { cells, turn: next, ply: st.ply + 1, winner, reason, last: { ...m, fallen, mover: p }, quiet, hold };
-  if (winner === null && quiet >= QUIET_LIMIT) { ns.winner = -1; ns.reason = 'draw'; }
+  else { hold[1 - onThrone] = 0; if (onThrone === next) hold[next]++; }
+  if (winner === null && hold[next] >= holdToWin(shrink)) { winner = next; reason = 'throne'; }
+
+  const ns = { cells, turn: next, ply: st.ply + 1, winner, reason, last: { ...m, fallen, collapsed, mover: p }, quiet, hold, shrink };
+  if (winner === null && shrink === MAX_SHRINK && quiet >= FINAL_DRAW) { ns.winner = -1; ns.reason = 'draw'; }
   return ns;
 }
 
 /* ================= AI ================= */
 function evaluate(st, side) {
-  let s = 0; const cells = st.cells;
+  let s = 0; const cells = st.cells, k = st.shrink;
+  // Danger of sitting on the outer ring grows as the next collapse approaches.
+  const crumbleSoon = k < MAX_SHRINK ? Math.max(0, st.quiet - (CRUMBLE_EVERY - 8)) / 8 : 0;
   for (let i = 0; i < 49; i++) {
     const p = cells[i]; if (!p) continue;
     const r = (i / 7) | 0, c = i % 7;
-    const edge = Math.min(r, c, 6 - r, 6 - c);
+    const edge = ring(i) - k;
     const cd = Math.max(Math.abs(r - 3), Math.abs(c - 3));
     let v;
     if (p.t === T.CROWN) {
-      v = (3 - cd) * 0.6 + (edge === 0 ? -2 : edge === 1 ? -0.5 : 0);
-      if (i === CENTER) v += 0.8 + 1.5 * st.hold[p.s];
+      v = (3 - cd) * 0.6 + (edge === 0 ? -2 - 30 * crumbleSoon : edge === 1 ? -0.5 : 0);
+      if (i === CENTER) v += 0.8 + (k >= MAX_SHRINK ? 3 : 1.5) * st.hold[p.s];
     } else {
-      v = VALUE[p.t] + (3 - cd) * 0.06 - (edge === 0 ? 0.3 * VALUE[p.t] : 0);
+      v = VALUE[p.t] + (3 - cd) * 0.06 - (edge === 0 ? (0.3 + 0.7 * crumbleSoon) * VALUE[p.t] : 0);
+      v += 0.06 * (p.s === SUN ? 6 - r : r); // advance toward the enemy
     }
-    if (p.t !== T.CROWN) v += 0.06 * (p.s === SUN ? 6 - r : r); // advance toward the enemy
     s += p.s === side ? v : -v;
   }
   // Pressure: pieces each side is currently able to shove off the board.
@@ -383,7 +414,7 @@ function buildTiles() {
   for (let vr = 0; vr < 7; vr++) for (let vc = 0; vc < 7; vc++) {
     const [r, c] = view(vr, vc); const i = r * 7 + c;
     const b = document.createElement('button');
-    b.className = 'tile' + (i === CENTER ? ' throne' : (Math.min(r, c, 6 - r, 6 - c) === 0 ? ' edge' : ''));
+    b.className = 'tile' + (i === CENTER ? ' throne' : '');
     b.dataset.i = i;
     b.setAttribute('aria-label', sq(i));
     if (vr === 6) b.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcdefg'[c]}</span>`);
@@ -397,6 +428,11 @@ function render() {
   const last = state.last;
   for (const b of tilesEl.children) {
     const i = +b.dataset.i;
+    const rg = ring(i) - state.shrink;
+    b.classList.toggle('gone', rg < 0);
+    b.classList.toggle('edge', rg === 0 && i !== CENTER);
+    b.classList.toggle('shaky', rg === 0 && i !== CENTER && state.winner === null && state.shrink < MAX_SHRINK && state.quiet >= CRUMBLE_EVERY - 4);
+    b.disabled = rg < 0;
     b.classList.toggle('sel', i === selected);
     b.classList.toggle('last', !!last && (i === last.from || i === last.to));
     b.querySelector('.mark')?.remove();
@@ -441,6 +477,9 @@ function render() {
         el.classList.add('falling');
       });
       setTimeout(() => el.remove(), 800);
+    } else if (last && last.collapsed && last.collapsed.some(f => f.piece.id === id)) {
+      requestAnimationFrame(() => el.classList.add('crumbling'));
+      setTimeout(() => el.remove(), 1000);
     } else el.remove();
   }
   // trays
@@ -453,12 +492,13 @@ function render() {
   const banner = $('banner');
   if (state.winner !== null) {
     let head, why;
-    if (state.winner === -1) { head = 'Draw'; why = '50 moves each with no piece falling.'; }
+    if (state.winner === -1) { head = 'Draw'; why = state.reason === 'bothcrowns' ? 'Both Crowns fell when the edge crumbled.' : '20 moves each on the final board with no piece falling.'; }
     else {
       const w = SIDE[state.winner], l = SIDE[1 - state.winner];
       head = `${w} wins`;
       why = state.reason === 'crown' ? `${l}'s Crown was shoved off the board.` :
-            state.reason === 'throne' ? `${w}'s Crown held the Throne.` : `${l} has no legal moves.`;
+            state.reason === 'throne' ? `${w}'s Crown held the Throne.` :
+            state.reason === 'crumble' ? `${l}'s Crown was standing on the edge when it crumbled.` : `${l} has no legal moves.`;
     }
     $('status').textContent = head; $('sub').textContent = why;
     $('bannerText').innerHTML = `${head}<small>${why}</small>`;
@@ -471,30 +511,45 @@ function render() {
     let sub = busy ? 'Computer is thinking…' : (hs === null ? '' : (state.turn === hs ? 'Your move.' : ''));
     const crown = state.cells[CENTER];
     if (crown && crown.t === T.CROWN) {
-      const left = HOLD_TO_WIN - state.hold[crown.s];
+      const left = holdToWin(state.shrink) - state.hold[crown.s];
       sub = crown.s !== state.turn
         ? `${SIDE[crown.s]}'s Crown is on the Throne. ${left === 1 ? 'Knock it off this turn or lose!' : `You have ${left} turns to knock it off.`}`
         : `Your Crown holds the Throne. ${left} more enemy turn${left > 1 ? 's' : ''} to survive.`;
     }
-    else if (state.quiet >= 80) sub += ` ${Math.ceil((QUIET_LIMIT - state.quiet) / 2)} moves until a draw.`;
     $('sub').textContent = sub;
+  }
+  // crumble countdown
+  const cr = $('crumble');
+  if (state.winner !== null) cr.style.visibility = 'hidden';
+  else {
+    cr.style.visibility = '';
+    const crumbling = state.shrink < MAX_SHRINK, limit = crumbling ? CRUMBLE_EVERY : FINAL_DRAW;
+    const left = limit - state.quiet;
+    $('crumbleText').textContent = crumbling
+      ? (left === 1 ? 'Edge crumbles after this turn!' : `Edge crumbles in ${left} turns`)
+      : `Final board: draw in ${left} turns without a fall`;
+    $('crumbleBar').style.width = (100 * state.quiet / limit) + '%';
+    cr.classList.toggle('warn', crumbling && left <= 4);
   }
   $('undoBtn').disabled = busy || !history.length;
 }
 
-function logMove(st, m) {
+function logMove(st, m, ns) {
   const p = st.cells[m.from]; const li = document.createElement('li');
   let txt = `${SIDE[p.s][0]} ${NAME[p.t]} ${sq(m.from)}→${sq(m.to)}`;
   if (m.shove) txt += ` shoves ${m.n}`;
   if (m.fall) { txt += `, ${SIDE[m.fall.s]} ${NAME[m.fall.t]} falls`; li.className = 'fall'; }
+  const col = ns.last.collapsed;
+  if (col) { txt += `. The edge crumbles${col.length ? ': ' + col.map(f => SIDE[f.piece.s][0] + ' ' + NAME[f.piece.t]).join(', ') + ' fall' : ''}`; li.className = 'fall'; }
   li.textContent = txt;
   $('log').appendChild(li); $('log').scrollTop = 1e9;
 }
 
 function play(m) {
   history.push(state);
-  logMove(state, m);
+  const prev = state;
   state = apply(state, m);
+  logMove(prev, m, state);
   selected = null; legal = [];
   if (state.winner === null && genMoves(state, state.turn).length === 0) { state.winner = 1 - state.turn; state.reason = 'stuck'; }
   render();
@@ -544,7 +599,7 @@ $('undoBtn').onclick = () => {
 };
 
 $('ptable').innerHTML = [
-  [T.CROWN, 'Crown, weight 2. Steps one square in any direction. Keep it away from the edge.'],
+  [T.CROWN, 'Crown, weight 2. Steps one square in any direction. Keep it away from the edge, especially when the edge is about to crumble.'],
   [T.RAM, 'Ram, weight 3. Slides any distance in a straight line along a row or column. The strongest pusher.'],
   [T.RIDER, 'Rider, weight 2. Slides any distance diagonally.'],
   [T.LEAPER, 'Leaper, weight 1. Jumps exactly two squares in any direction, over anything in between.'],
