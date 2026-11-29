@@ -1,5 +1,6 @@
 // Computer-vs-computer matches, for checking balance and trying rule changes.
 // Usage: node match.js '<rules json>' <depthSun> <depthMoon> <games> [seed] [marginSun] [marginMoon]
+// A depth can also be a thinking time, written t1200 for 1.2 seconds.
 // Example: node match.js '{}' 4 4 100        (100 games, both sides looking 4 turns ahead, shipped rules)
 //          node match.js '{"hold":3}' 4 4 100  (same, but the Throne must be held for 3 turns)
 const { loadEngine, rng } = require('./load.js');
@@ -20,12 +21,14 @@ function playGame(E, oS, oM, rand, verbose) {
   return { winner: P.winner, reason: RN[P.reason], plies: P.ply, shrink: P.shrink, falls: info.falls, collapseLoss: info.collapseLoss, log: info.log };
 }
 if (require.main === module) {
-  const rules = JSON.parse(process.argv[2] || '{}'), dS = +process.argv[3] || 3, dM = +process.argv[4] || 3, games = +process.argv[5] || 20, seed = +process.argv[6] || 1;
+  // A depth like "t1200" means "think for 1200 ms" instead of a fixed number of turns ahead.
+  const lvl = (a, margin) => /^t/.test(a || '') ? { time: +a.slice(1), margin } : { depth: +a || 3, margin };
+  const rules = JSON.parse(process.argv[2] || '{}'), dS = process.argv[3], dM = process.argv[4], games = +process.argv[5] || 20, seed = +process.argv[6] || 1;
   const mS = process.argv[7] !== undefined ? +process.argv[7] : 20, mM = process.argv[8] !== undefined ? +process.argv[8] : 20;
   const E = BrinkEngine(rules), rand = rng(seed * 7919);
   const res = { S: 0, M: 0, D: 0 }, how = {}, plies = [], falls = [], closs = [0, 0];
   for (let g = 0; g < games; g++) {
-    const r = playGame(E, { depth: dS, margin: mS }, { depth: dM, margin: mM }, rand);
+    const r = playGame(E, lvl(dS, mS), lvl(dM, mM), rand);
     const w = r.winner === 0 ? 'S' : r.winner === 1 ? 'M' : 'D'; res[w]++;
     const key = `${w}:${r.reason}@${r.shrink}`; how[key] = (how[key] || 0) + 1;
     plies.push(r.plies); falls.push(r.falls); closs[0] += r.collapseLoss[0]; closs[1] += r.collapseLoss[1];

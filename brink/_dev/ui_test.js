@@ -144,7 +144,7 @@ async function newGame(pg) {
     ok(G.winner === 1, 'test setup: the weaker side lost');
     const saved = JSON.stringify({ mode: 'ai-sun', level: 'hard', sound: false, danger: true, moves: gm, counted: true, seen: true });
     pg = await open(browser, null, `try { localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`);
-    ok(await pg.locator('#coachBtn').isVisible() && (await pg.textContent('#coachBtn')) === 'Find my biggest slip', 'after a game against the computer the coach is offered');
+    ok(await pg.locator('#coachBtn').isVisible() && (await pg.textContent('#coachBtn')) === 'Biggest slip', 'after a game against the computer the coach is offered');
     await pg.click('#coachBtn');
     await pg.waitForFunction(() => document.getElementById('status').textContent.startsWith('Looking back'), null, { timeout: 60000 });
     ok(/^Here is the slip/.test(await pg.textContent('#sub')), 'the coach opens the turn where the game slipped');
@@ -152,7 +152,10 @@ async function newGame(pg) {
     const slipTurn = +(await pg.textContent('#status')).match(/turn (\d+)/)[1];
     ok(slipTurn % 2 === 0, 'the slip is one of the player\u2019s own moves');
     await pg.click('#rvDone'); await pg.waitForTimeout(150);
-    ok((await pg.textContent('#coachBtn')) === 'Show my biggest slip', 'the finding is kept for another look');
+    await pg.click('#coachBtn'); await pg.waitForTimeout(200);
+    ok((await pg.textContent('#status')).includes(`turn ${slipTurn} of`), 'the finding is kept: pressing again shows it at once');
+    await pg.click('#rvDone'); await pg.waitForTimeout(150);
+    ok(await pg.locator('.tile.hint-from').count() === 0, 'the outline is gone once back in the game');
     await pg.selectOption('#mode', 'pvp'); await pg.waitForTimeout(100);
     ok(await pg.locator('#coachBtn').isHidden(), 'no coach for two-player games');
     await pg.context().close();

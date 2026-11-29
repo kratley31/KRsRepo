@@ -225,6 +225,9 @@ details summary{cursor:pointer;font-weight:700}
 .review-nav button{flex:1 1 auto;white-space:nowrap;min-height:36px;padding:6px 10px}
 .status-card.review{border-color:var(--muted)}
 .again{display:flex;gap:8px;flex-wrap:wrap}
+.again button{flex:1 1 auto;white-space:nowrap;padding:8px 10px}
+/* A saved game opens in place, without replaying the collapses. */
+.booting .tile,.booting .piece,.booting .coords span{transition:none!important}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
   .tile.shaky{outline:2px dashed var(--shove);outline-offset:-4px}
@@ -241,7 +244,7 @@ details summary{cursor:pointer;font-weight:700}
   <section class="card status-card" id="statusCard" aria-label="Game status">
     <div class="turn"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span><span class="thinking" id="thinking" hidden><i></i><i></i><i></i></span></div>
     <p class="sub" id="sub"></p>
-    <p class="again" id="again" hidden><button id="againBtn">Play again</button><button class="ghost" id="reviewBtn">Look back over the game</button><button class="ghost" id="coachBtn">Find my biggest slip</button></p>
+    <p class="again" id="again" hidden><button id="againBtn">Play again</button><button class="ghost" id="reviewBtn">Look back</button><button class="ghost" id="coachBtn">Biggest slip</button></p>
     <div class="review-nav row" id="reviewNav" hidden>
       <button class="ghost" id="rvFirst" aria-label="Go to the start">Start</button>
       <button class="ghost" id="rvPrev" aria-label="Back one turn">&#9664; Back</button>
@@ -937,8 +940,8 @@ let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
 let coach = null;      // the after-game coach: null, { busy }, { none } or { t, better, loss } (the slip was the move played at turn t + 1)
 let reviewAt = null;       // looking back: the number of turns played in the position shown (null = the live game)
-let lesson = null;     // the lesson in progress, if any: { i, step, done, wait, oops, base }
-let stash = null;      // the real game, set aside while lessons run
+let lesson = null;     // the lesson or puzzle in progress, if any: { kind, i, step, done, wait, oops, said, reveal, left }
+let stash = null;      // the real game, set aside while lessons or puzzles run
 let seen = false, lessonAt = 0, puzzleAt = 0;
 const solved = new Set();   // puzzles solved, by number
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
@@ -1126,12 +1129,12 @@ function renderTiles() {
 }
 
 function renderPieces() {
-  const seen = new Set(), dang = dangerSet(), last = P.last;
+  const present = new Set(), dang = dangerSet(), last = P.last;
   const victor = P.winner === SUN || P.winner === MOON ? E.codeOf(P.winner, E.CROWN) : -1;   // the winner's Crown glows
   for (let sq = 0; sq < 49; sq++) {
     const id = P.ids[sq]; if (id < 0) continue;
     const code = P.b[sq], v = view(sq);
-    seen.add(id);
+    present.add(id);
     let el = pieceEls.get(id);
     if (!el) { el = document.createElement('div'); el.innerHTML = icon(TYPE_OF[code]); piecesEl.appendChild(el); pieceEls.set(id, el); }
     el.style.setProperty('--r', (v / 7) | 0); el.style.setProperty('--c', v % 7);
@@ -1139,7 +1142,7 @@ function renderPieces() {
       + (dang.has(sq) ? ' danger' : '') + (code === victor ? ' victor' : '');
   }
   for (const [id, el] of pieceEls) {
-    if (seen.has(id)) continue;
+    if (present.has(id)) continue;
     pieceEls.delete(id);
     if (last && last.fallen && last.fallen.id === id) {
       // Slide past the edge, then tumble away.
@@ -1268,8 +1271,9 @@ function renderStatus() {
   if (lesson) {
     const puzzle = lesson.kind === 'puzzle', last = lesson.i === course(lesson.kind).length - 1;
     $('lsBack').disabled = lesson.i === 0;
-    $('lsNext').textContent = lesson.done ? (last ? (puzzle ? 'Done' : 'Play a game') : (puzzle ? 'Next puzzle' : 'Next lesson')) : (last && puzzle ? 'Finish' : 'Skip');
+    $('lsNext').textContent = lesson.done ? (last ? (puzzle ? 'Done' : 'Play a game') : (puzzle ? 'Next puzzle' : 'Next lesson')) : 'Skip';
     $('lsNext').classList.toggle('ghost', !lesson.done);
+    $('lsNext').disabled = last && !lesson.done;               // nothing after the last one to skip to
     $('lsShow').hidden = !puzzle || lesson.done;
     $('lsShow').disabled = lesson.wait;
   }
@@ -1306,7 +1310,7 @@ function renderStatus() {
   const cb = $('coachBtn');
   cb.hidden = mode === 'pvp';
   cb.disabled = !!coach && (coach.busy || coach.none);
-  cb.textContent = !coach ? 'Find my biggest slip' : coach.busy ? 'Looking for it' : coach.none ? 'No clear slip found' : 'Show my biggest slip';
+  cb.textContent = !coach || coach.better ? 'Biggest slip' : coach.busy ? 'Looking for it' : 'No clear slip';
   $('statusCard').classList.toggle('over', done);
 }
 
@@ -1397,7 +1401,7 @@ function showSlip() {
 
 function reviewDone() {
   if (reviewAt === null) return;
-  reviewAt = null;
+  reviewAt = null; hint = null;
   render();
   $('live').textContent = 'Back to the game.';
 }
@@ -1860,7 +1864,11 @@ $('lsShow').onclick = () => {
   render();
 };
 $('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (sound) play('move'); };
-$('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
+$('dangerChk').onchange = e => {
+  danger = e.target.checked; armed = -1;
+  if (sel >= 0 && !lesson && reviewAt === null) select(sel); else render();   // refresh the "!" badges on a selected piece
+  save();
+};
 $('level').onchange = e => { level = e.target.value; renderControls(); save(); };
 $('mode').onchange = e => {
   cancelAI(); reviewAt = null; coach = null;
@@ -1885,6 +1893,7 @@ function diagram(t) {
   }
   return `<div class="diagram" aria-hidden="true">${html}</div>`;
 }
+$('learnBtn').textContent = `Learn by playing: ${LESSONS.length} short lessons`;
 $('ptable').innerHTML = [
   [E.CROWN, 'One step in any direction. Lose it and you lose the game.'],
   [E.RAM, 'Slides any distance along a row or column. It stops at the first piece in its way and may shove it.'],
@@ -1919,7 +1928,9 @@ $('ptable').innerHTML = [
   }
   $('mode').value = mode; $('level').value = level; $('dangerChk').checked = danger;
   flip = humanSide() === MOON;
+  document.body.classList.add('booting');
   buildTiles(); renderLog(); render();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('booting')));
   maybeAI();
 })();
 })();
