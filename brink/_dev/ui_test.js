@@ -173,6 +173,51 @@ async function newGame(pg) {
   ok(await turns(pg) === mid && !(await pg.locator('#firstTime').isVisible()), 'and it is still saved; the lessons offer is not repeated');
   await pg.context().close();
 
+  /* ---- puzzles ---- */
+  pg = await open(browser);
+  await pg.click('#puzzlesBtn'); await pg.waitForTimeout(200);
+  ok(/^Puzzle 1 of \d+: win in \d/.test(await pg.textContent('#status')), 'puzzles open');
+  const nPuzzles = +(await pg.textContent('#status')).match(/of (\d+)/)[1];
+  const hinted = async () => ({ from: +(await pg.getAttribute('.tile.hint-from', 'data-sq')), to: +(await pg.getAttribute('.tile.hint-to', 'data-sq')) });
+  const puzzleIdle = () => pg.waitForFunction(() => !document.getElementById('lsShow').disabled || document.getElementById('lsShow').hidden, null, { timeout: 15000 });
+  // a wrong first move is refused
+  await pg.click('#lsShow'); await pg.waitForSelector('.tile.hint-to');
+  const ans = await hinted();
+  let wrongTried = false;
+  for (const [r, c] of await pg.$$eval('.piece.sun', els => els.map(e => [+e.style.getPropertyValue('--r'), +e.style.getPropertyValue('--c')]))) {
+    await pg.locator('.tile').nth(r * 7 + c).click({ force: true });
+    const targets = await pg.$$eval('.tile', ts => ts.filter(t => t.querySelector('.mark')).map(t => +t.dataset.sq));
+    const bad = targets.find(t => !(r * 7 + c === ans.from && t === ans.to));
+    if (bad !== undefined) { await tile(pg, bad).click({ force: true }); wrongTried = true; break; }
+  }
+  await pg.waitForTimeout(150);
+  ok(wrongTried && await pg.locator('#sub.alert').count() === 1 && (await pg.textContent('#lsNext')) === 'Skip', 'a wrong first move is refused');
+  // solve the first three with "Show me" each step, then skip to the last and solve that
+  const solve = async () => {
+    for (let guard = 0; guard < 8; guard++) {
+      await puzzleIdle();
+      if (await pg.locator('#lsShow').isHidden()) return true;
+      await pg.click('#lsShow'); await pg.waitForSelector('.tile.hint-to', { timeout: 8000 });
+      const h = await hinted();
+      await tile(pg, h.from).click({ force: true }); await tile(pg, h.to).click({ force: true });
+      await pg.waitForTimeout(200);
+    }
+    return false;
+  };
+  for (let i = 0; i < 3; i++) {
+    ok(await solve() && /^Solved/.test(await pg.textContent('#sub')), `puzzle ${i + 1} can be solved with Show me`);
+    ok((await pg.textContent('#lsNext')) === 'Next puzzle', 'and the next one is offered');
+    await pg.click('#lsNext'); await pg.waitForTimeout(150);
+  }
+  for (let i = 3; i < nPuzzles - 1; i++) await pg.click('#lsNext');
+  ok((await pg.textContent('#status')).startsWith(`Puzzle ${nPuzzles} of`), 'Skip walks to the last puzzle');
+  ok(await solve() && (await pg.textContent('#lsNext')) === 'Done', 'the last puzzle (a longer one) can be solved too');
+  await pg.click('#lsNext'); await pg.waitForTimeout(200);
+  ok((await pg.textContent('#status')).startsWith('Your move') && (await pg.textContent('#puzzlesBtn')) === `Puzzles (4 of ${nPuzzles} solved)`, 'leaving puzzles returns to the game and shows the tally');
+  await pg.reload(); await pg.waitForTimeout(300);
+  ok((await pg.textContent('#puzzlesBtn')) === `Puzzles (4 of ${nPuzzles} solved)`, 'the tally is remembered');
+  await pg.context().close();
+
   /* ---- looking at an enemy piece ---- */
   pg = await open(browser);
   await tile(pg, 9).click();                                 // a Moon Scout

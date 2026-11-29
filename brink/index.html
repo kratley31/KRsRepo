@@ -193,6 +193,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 .status-card.lesson{border-color:var(--hint)}
 .status-card.lesson .sub{min-height:6em;color:var(--ink);font-size:14px}
 .status-card.lesson .stages{display:none}
+.status-card.lesson.puzzle .stages{display:flex}
+.more{margin-top:10px}
+.more button{flex:1 1 auto;white-space:nowrap}
 @media (max-width:860px){
   /* Lessons carry more text: trim everything else so the board stays on screen. */
   .in-lesson .tag{display:none}
@@ -249,7 +252,8 @@ details summary{cursor:pointer;font-weight:700}
     <div class="lesson-nav row" id="lessonNav" hidden>
       <button class="ghost" id="lsBack">Back</button>
       <button class="ghost" id="lsNext">Skip</button>
-      <button class="ghost" id="lsExit">Exit lessons</button>
+      <button class="ghost" id="lsShow" hidden>Show me</button>
+      <button class="ghost" id="lsExit">Exit</button>
     </div>
     <div class="stagebar" id="stagebar">
       <ol class="stages" id="stages" aria-label="Board size">
@@ -310,6 +314,10 @@ details summary{cursor:pointer;font-weight:700}
           <option value="expert">Expert</option>
         </select>
       </label>
+    </div>
+    <div class="row more">
+      <button class="ghost" id="lessonsBtn">Lessons</button>
+      <button class="ghost" id="puzzlesBtn">Puzzles</button>
     </div>
     <label class="check"><input type="checkbox" id="dangerChk" checked> Warn me about pieces in danger and moves that lose at once</label>
     <p class="record" id="record"></p>
@@ -648,7 +656,7 @@ function BrinkEngine(overrides) {
   let ttKey = null, ttVal, ttMove, ttInfo;
   const ML = [], MS = [], KILL = new Int32Array(MAXPLY * 2 + 4), HIST = new Int32Array(2 * NSQ * NSQ);
   for (let i = 0; i <= MAXPLY + 1; i++) { ML.push(new Int32Array(128)); MS.push(new Int32Array(128)); }
-  let nodes = 0, stop = false, deadline = 0, nodeLimit = 0, rootDepth = 0;
+  let nodes = 0, stop = false, deadline = 0, nodeLimit = 0, rootDepth = 0, fullWidth = false;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   function scoreMoves(P, ml, ms, n, ttm, ply) {
@@ -732,7 +740,7 @@ function BrinkEngine(overrides) {
       let v;
       if (legal === 1) v = -negamax(P, depth - 1, -beta, -alpha, ply + 1);
       else {
-        const r = (depth >= 3 && legal > 5 && !check && !(m & FALL)) ? (legal > 14 ? 2 : 1) : 0;
+        const r = (!fullWidth && depth >= 3 && legal > 5 && !check && !(m & FALL)) ? (legal > 14 ? 2 : 1) : 0;
         v = -negamax(P, depth - 1 - r, -alpha - 1, -alpha, ply + 1);
         if (v > alpha && (r || v < beta)) v = -negamax(P, depth - 1, -beta, -alpha, ply + 1);
       }
@@ -760,17 +768,18 @@ function BrinkEngine(overrides) {
     return best;
   }
 
-  // opts: { depth, time (ms), nodes, margin (centi-units: pick at random among moves this close to the best), random() }
+  // opts: { depth, time (ms), nodes, margin (centi-units: pick at random among moves this close to the best), random(),
+  //         exact (search every move to full depth; slower, used to prove wins), all (also return every move's score) }
   function think(P0, opts) {
     const P = clone(P0);
     sp = 0; CST.length = 0;
     if (!ttKey) { ttKey = new Int32Array(TT_SIZE); ttVal = new Int16Array(TT_SIZE); ttMove = new Int16Array(TT_SIZE); ttInfo = new Uint8Array(TT_SIZE); }
     else ttInfo.fill(0);
     HIST.fill(0); KILL.fill(0);
-    nodes = 0; stop = false;
+    nodes = 0; stop = false; fullWidth = !!opts.exact;
     const t0 = now();
     deadline = opts.time ? t0 + opts.time : 0; nodeLimit = opts.nodes || 0;
-    const margin = opts.margin || 0, rand = opts.random || Math.random, maxDepth = opts.depth || 32;
+    const margin = opts.all ? 2 * INF : (opts.margin || 0), rand = opts.random || Math.random, maxDepth = opts.depth || 32;
     const tmp = new Int32Array(128), n = gen(P, P.turn, tmp), root = [];
     for (let i = 0; i < n; i++) root.push({ m: tmp[i], v: 0 });
     if (!root.length) return { move: -1, score: -MATE, depth: 0, nodes: 0, ms: 0 };
@@ -791,14 +800,16 @@ function BrinkEngine(overrides) {
       if (stop) break;
       root.sort((a, b) => b.v - a.v);
       done = root.map(r => ({ m: r.m, v: r.v })); depthDone = depth;
-      if (root.length === 1 || Math.abs(root[0].v) > MATE - 200) break;   // forced, or a win/loss is already proven
+      if (!opts.all && (root.length === 1 || Math.abs(root[0].v) > MATE - 200)) break;   // forced, or a win/loss is already proven
       if (deadline && now() - t0 > opts.time * 0.55) break;               // the next depth would not finish in time
     }
     if (!done) done = root;                                 // ran out of time inside depth 1
     // With a forced win or loss on the board, play it straight: fastest win, longest defence.
-    const top = done[0].v, slack = Math.abs(top) > MATE - 200 ? 0 : margin, pool = done.filter(r => r.v >= top - slack);
+    const top = done[0].v, slack = Math.abs(top) > MATE - 200 || opts.all ? 0 : margin, pool = done.filter(r => r.v >= top - slack);
     const pick = pool[(rand() * pool.length) | 0];
-    return { move: pick.m, score: pick.v, best: top, depth: depthDone, nodes, ms: now() - t0 };
+    const out = { move: pick.m, score: pick.v, best: top, depth: depthDone, nodes, ms: now() - t0 };
+    if (opts.all) out.list = done;
+    return out;
   }
 
   /* ---------- interface for the page ---------- */
@@ -847,6 +858,7 @@ function BrinkEngine(overrides) {
     }
     P.turn = spec.turn || SUN; P.shrink = spec.shrink || 0; P.quiet = spec.quiet || 0;
     P.h0 = spec.h0 || 0; P.h1 = spec.h1 || 0;
+    if (spec.braced) P.braced = sqOf(spec.braced);
     rehash(P);
     return P;
   }
@@ -926,7 +938,8 @@ let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = fals
 let reviewAt = null;       // looking back: the number of turns played in the position shown (null = the live game)
 let lesson = null;     // the lesson in progress, if any: { i, step, done, wait, oops, base }
 let stash = null;      // the real game, set aside while lessons run
-let seen = false, lessonAt = 0;
+let seen = false, lessonAt = 0, puzzleAt = 0;
+const solved = new Set();   // puzzles solved, by number
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
 let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
 let mode = 'ai-sun', level = 'normal', sound = true, danger = true, record = {};
@@ -935,7 +948,7 @@ const pieceEls = new Map();
 
 const KEY = 'brink.v2';
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves, seen, lessonAt })); } catch (e) { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved] })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -1060,7 +1073,7 @@ function buildTiles() {
 }
 
 function dangerSet() {
-  if ((!danger && !lesson) || reviewAt !== null || over() || !isHumanTurn()) return new Set();
+  if ((!danger && !lesson) || reviewAt !== null || over() || !isHumanTurn() || (lesson && lesson.kind === 'puzzle')) return new Set();
   return new Set(E.dangers(P, P.turn));
 }
 
@@ -1207,6 +1220,14 @@ function renderStatus() {
     $('turnDot').className = 'dot ' + (P.turn === SUN ? 'moon' : 'sun');     // who made the move being shown
     head = `Looking back: turn ${reviewAt} of ${hist.length}`;
     sub = reviewAt === 0 ? 'The starting position.' : logLines[reviewAt - 1].text + '.';
+  } else if (lesson && lesson.kind === 'puzzle') {
+    const z = PUZZLES[lesson.i];
+    $('turnDot').hidden = false; $('turnDot').className = 'dot sun';
+    head = `Puzzle ${lesson.i + 1} of ${PUZZLES.length}: win in ${z.n}`;
+    if (lesson.oops) { sub = lesson.oops; alert = true; }
+    else if (lesson.done) sub = `Solved. That makes ${solved.size} of ${PUZZLES.length}.`;
+    else if (lesson.step === 0) sub = `You are Sun, moving up the board. One move here forces a win within ${z.n} of your moves, whatever Moon replies. Find it.`;
+    else sub = lesson.wait ? 'Right. Moon is replying.' : 'Right. Now finish it.';
   } else if (lesson) {
     const L = LESSONS[lesson.i], st = lessonStep();
     $('turnDot').hidden = false; $('turnDot').className = 'dot sun';
@@ -1229,19 +1250,23 @@ function renderStatus() {
   $('sub').textContent = sub; $('sub').classList.toggle('alert', alert && !done);
   $('statusCard').classList.toggle('lesson', !!lesson);
   $('statusCard').dataset.sol = lesson && !lesson.done && !lesson.wait && lessonStep() && lessonStep().sol ? lessonStep().sol.join(',') : '';
+  $('puzzlesBtn').textContent = solved.size ? `Puzzles (${solved.size} of ${PUZZLES.length} solved)` : 'Puzzles';
   $('lessonNav').hidden = !lesson;
   $('reviewNav').hidden = reviewAt === null;
   $('statusCard').classList.toggle('review', reviewAt !== null);
   if (reviewAt !== null) { $('rvFirst').disabled = $('rvPrev').disabled = reviewAt === 0; $('rvNext').disabled = reviewAt >= hist.length; }
   document.body.classList.toggle('in-lesson', !!lesson);
-  $('stagebar').hidden = !!lesson && !LESSONS[lesson.i].clock;       // the countdown only matters in one lesson
+  $('stagebar').hidden = !!lesson && lesson.kind === 'lesson' && !LESSONS[lesson.i].clock;   // the countdown only matters in one lesson
+  $('statusCard').classList.toggle('puzzle', !!lesson && lesson.kind === 'puzzle');
   $('firstTime').hidden = !!lesson || seen || reviewAt !== null;
   $('fallen').hidden = !!lesson;
   if (lesson) {
-    const last = lesson.i === LESSONS.length - 1;
+    const puzzle = lesson.kind === 'puzzle', last = lesson.i === course(lesson.kind).length - 1;
     $('lsBack').disabled = lesson.i === 0;
-    $('lsNext').textContent = lesson.done ? (last ? 'Play a game' : 'Next lesson') : 'Skip';
+    $('lsNext').textContent = lesson.done ? (last ? (puzzle ? 'Done' : 'Play a game') : (puzzle ? 'Next puzzle' : 'Next lesson')) : (last && puzzle ? 'Finish' : 'Skip');
     $('lsNext').classList.toggle('ghost', !lesson.done);
+    $('lsShow').hidden = !puzzle || lesson.done;
+    $('lsShow').disabled = lesson.wait;
   }
 
   const chips = $('stages').children;
@@ -1301,7 +1326,8 @@ function renderLog() {
 
 function render() {
   clearNudge();
-  if (lesson) {
+  if (lesson && lesson.kind === 'puzzle') hint = lesson.reveal;        // only when "Show me" was pressed
+  else if (lesson) {
     // Outline the piece to press; after a wrong try, the square to press as well.
     const st = lessonStep(), from = st && st.sol && isHumanTurn() ? E.sqOf(st.sol[0]) : -1;
     hint = from < 0 ? null : { from: sel === from ? -1 : from, to: lesson.oops ? E.sqOf(st.sol[1]) : -1 };
@@ -1531,24 +1557,50 @@ const LESSONS = [
       want: (m, P0, Q) => Q.b[CENTER] !== E.codeOf(MOON, E.CROWN), sol: ['b4', 'd4'], oops: 'That leaves the Crown on the Throne. Slide your Ram along the row into it.' }],
     done: 'Your Ram shoved the Crown off and now stands on the Throne itself. That is the whole game. Good luck.' },
 ];
-const lessonStep = () => lesson ? LESSONS[lesson.i].steps[lesson.step] : null;
+/*PUZZLES-START*/
+const PUZZLES = [
+  { n: 2, sol: ['d5','c6'], reply: ['b2','d4'], setup: {pieces:{b6:'MC',c6:'MS',d6:'MR',c5:'SR',d5:'SC',c4:'MX',f4:'SS',e3:'SR',b2:'MX',e2:'SX',f2:'SS'},shrink:1,quiet:3,braced:'d6'} },
+  { n: 2, sol: ['e4','d4'], reply: ['c6','e6'], setup: {pieces:{c6:'MR',e6:'MS',b5:'MX',c5:'MS',d5:'MC',e5:'MS',f5:'MX',c4:'SL',d4:'ML',e4:'SC',b3:'SX',c3:'SS',d3:'SX',b2:'SR',c2:'SS'},shrink:1,quiet:10} },
+  { n: 2, sol: ['d5','d4'], reply: ['b3','b4'], setup: {pieces:{d6:'MS',b5:'MX',c5:'ML',d5:'SC',c4:'SR',d4:'MS',b3:'MS',c3:'MC',d3:'ML',e3:'SS',f3:'SS',b2:'SX',c2:'SL',e2:'SS',f2:'SR'},shrink:1,quiet:8} },
+  { n: 2, sol: ['e4','d4'], reply: ['c6','d5'], setup: {pieces:{c6:'MX',d6:'MX',e6:'MC',b5:'MR',c5:'MS',d5:'MS',e5:'MR',b4:'SS',d4:'SX',e4:'SC',f4:'MS',c3:'SX',e3:'SL',c2:'SR',d2:'SS',e2:'SS'},shrink:1} },
+  { n: 2, sol: ['d5','d4'], reply: ['b4','b5'], setup: {pieces:{b6:'MR',c6:'MX',d6:'ML',e6:'MX',c5:'ML',d5:'SC',e5:'MS',b4:'MS',d4:'MC',e4:'SS',f4:'MR',b3:'SX',c3:'SR',e3:'SS',f3:'SX',d2:'SL',e2:'SR'},shrink:1} },
+  { n: 2, sol: ['d5','d4'], reply: ['c5','d6'], setup: {pieces:{d7:'MS',a6:'MX',c6:'MR',d6:'MS',e6:'MR',b5:'MS',c5:'MC',d5:'SC',e5:'ML',c4:'ML',d4:'MX',b3:'SX',c3:'SL',f3:'SS',c2:'SS',d2:'SS',f2:'SR',a1:'SL',b1:'SX',c1:'SR'},quiet:19} },
+  { n: 2, sol: ['f4','f5'], reply: ['c5','a3'], setup: {pieces:{e7:'MS',c6:'MR',d6:'MR',f6:'MC',b5:'ML',c5:'MX',e5:'ML',f5:'SL',c4:'SX',d4:'SC',e4:'MS',f4:'SR',b3:'SS',c3:'SR',d3:'SS',e3:'MS',f3:'SX',d2:'SS',g1:'SL'},quiet:17} },
+  { n: 2, sol: ['b3','b5'], reply: ['c6','c7'], setup: {pieces:{c7:'ML',e7:'MS',f7:'MX',c6:'MR',d6:'SS',e6:'SC',a5:'MC',b5:'SX',c5:'SX',d5:'MX',e5:'SR',d4:'SL',b3:'SR',e3:'SS',b2:'MS',c2:'SL',a1:'MR'},quiet:18} },
+  { n: 2, sol: ['d3','c3'], reply: ['d5','d4'], setup: {pieces:{b6:'MS',c6:'MX',f6:'MX',b5:'ML',c5:'SL',d5:'MS',e5:'MR',b4:'SS',c4:'SC',d4:'MS',e4:'SX',f4:'MR',c3:'MC',d3:'SR',e3:'ML',f3:'SS',f2:'SR',b1:'SS',f1:'SX'},quiet:17} },
+  { n: 2, sol: ['c4','d4'], reply: ['c5','b5'], setup: {pieces:{d6:'MS',c5:'MC',d5:'MX',e5:'MR',b4:'MS',c4:'SC',e4:'MS',c3:'SX',d3:'SS',e3:'SS',f3:'SX',c2:'SR'},shrink:1,braced:'c5'} },
+  { n: 2, sol: ['d3','d4'], reply: ['e3','f3'], setup: {pieces:{b6:'MS',c6:'MR',e6:'MR',b5:'SR',c5:'ML',d5:'MS',f5:'MS',c4:'SL',e4:'ML',c3:'SX',d3:'SC',e3:'MC',f3:'SS',c2:'SR',d2:'SS',e2:'SX',f2:'SS'},shrink:1} },
+  { n: 2, sol: ['c5','d4'], reply: ['c6','c5'], setup: {pieces:{b7:'MX',e7:'MS',c6:'MR',d6:'ML',e6:'MX',c5:'SC',d5:'SS',e5:'MR',a4:'MS',c4:'SR',e4:'MC',f4:'SX',c3:'SR',d3:'SL',e3:'MS',a2:'SS',b2:'SX',c2:'SS',a1:'SL'},quiet:19,braced:'e4'} },
+  { n: 3, sol: ['c4','c3'], reply: ['c2','b2'], setup: {pieces:{d6:'MS',c5:'ML',d5:'MX',c4:'SR',d4:'MS',e4:'SC',b3:'MS',c3:'MC',d3:'ML',e3:'SS',f3:'SS',b2:'SX',c2:'SL',e2:'SS',f2:'SR'},shrink:1,quiet:6} },
+  { n: 3, sol: ['d4','e4'], reply: ['f4','f3'], setup: {pieces:{c6:'MR',c5:'SS',e5:'MS',f5:'MS',b4:'SL',c4:'SC',d4:'SR',e4:'MC',f4:'MS',b3:'SX',c3:'SX',d3:'SS',e3:'SL',f3:'SS',e2:'SR'},shrink:1,quiet:1} },
+  { n: 3, sol: ['d5','c4'], reply: ['b3','b2'], setup: {pieces:{c6:'SR',b5:'SL',c5:'SX',d5:'SC',e5:'SX',c4:'MC',d4:'MR',e4:'SR',e3:'SS'},shrink:1,quiet:15,braced:'d4'} },
+  { n: 3, sol: ['e4','d5'], reply: ['c6','b6'], setup: {pieces:{d6:'MS',e6:'MR',c5:'SR',d5:'MC',c4:'MX',e4:'SC',f4:'SS',e3:'SR',b2:'MX',e2:'SX',f2:'SS'},shrink:1,quiet:1} },
+  { n: 3, sol: ['e3','d4'], reply: ['d5','e5'], setup: {pieces:{d6:'SX',d5:'MC',b4:'SS',c4:'SL',d4:'MX',e4:'SR',b3:'MR',d3:'SS',e3:'SC',f3:'MR',d2:'SR',e2:'SS'},shrink:1,quiet:1,braced:'d5'} },
+  { n: 3, sol: ['c4','c5'], reply: ['c6','b5'], setup: {pieces:{e6:'MS',b5:'SS',c5:'MC',d5:'MX',e5:'MS',f5:'MR',c4:'SC',d4:'SL',e4:'ML',f4:'MX',c3:'SS',e3:'SS',f3:'SX',d2:'SR'},shrink:1,quiet:6} },
+];
+/*PUZZLES-END*/
+const lessonStep = () => lesson && lesson.kind === 'lesson' ? LESSONS[lesson.i].steps[lesson.step] : null;
+const course = kind => kind === 'puzzle' ? PUZZLES : LESSONS;
 
-function openLesson(i) {
-  lesson = { i, step: 0, done: false, wait: false, oops: '', said: '' };
-  lessonAt = i; seen = true;
-  P = E.custom(LESSONS[i].setup);
+function openLesson(kind, i) {
+  const item = course(kind)[i];
+  lesson = { kind, i, step: 0, done: false, wait: false, oops: '', said: '', reveal: null, left: kind === 'puzzle' ? item.n * 2 : 0 };
+  if (kind === 'puzzle') puzzleAt = i; else lessonAt = i;
+  seen = true;
+  P = E.custom(item.setup);
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
   render(); save();
-  $('live').textContent = `Lesson ${i + 1}: ${LESSONS[i].title}. ${LESSONS[i].steps[0].say}`;
+  $('live').textContent = $('status').textContent + '. ' + $('sub').textContent;
 }
-function startLessons() {
+function startLessons(kind) {
   cancelAI(); reviewAt = null;
   if (!lesson) {
     stash = { P, flip };
     if (flip) { flip = false; buildTiles(); }
   }
-  openLesson(lessonAt < LESSONS.length ? lessonAt : 0);
+  const at = kind === 'puzzle' ? puzzleAt : lessonAt;
+  openLesson(kind, at < course(kind).length ? at : 0);
   $('statusCard').scrollIntoView({ block: 'nearest' });
 }
 function exitLessons(thenPlay) {
@@ -1584,12 +1636,64 @@ function lessonAdvance() {
     lessonAdvance();
   }, 850);
 }
+
+/* ---- puzzles ---- */
+// Is Moon beaten within `left` more turns from position Q, whatever it plays?
+function puzzleWon(Q, left) {
+  if (Q.winner === SUN) return true;
+  if (Q.winner !== NONE || left <= 0) return false;
+  const r = E.think(Q, { depth: left + 1, exact: true });
+  return r.best < 200 - E.MATE && E.MATE + r.best <= left;
+}
+function puzzleDone() {
+  lesson.done = true; lesson.reveal = null;
+  solved.add(lesson.i);
+  if (lesson.i === PUZZLES.length - 1) puzzleAt = 0;
+  play('win');
+  render(); save();
+  $('live').textContent = $('sub').textContent;
+}
+// The right move in the puzzle position as it stands.
+function puzzleAnswer() {
+  const z = PUZZLES[lesson.i];
+  if (lesson.step === 0) return { from: E.sqOf(z.sol[0]), to: E.sqOf(z.sol[1]) };
+  const d = E.describe(P, E.think(P, { depth: lesson.left + 1, exact: true }).move);
+  return { from: d.from, to: d.to };
+}
+function puzzleMove(m) {
+  const z = PUZZLES[lesson.i], Q = E.play(P, m.m);
+  // Only one first move wins in time, so the first move needs no search. Later moves are checked by search.
+  const good = lesson.step === 0 ? (m.from === E.sqOf(z.sol[0]) && m.to === E.sqOf(z.sol[1])) : puzzleWon(Q, lesson.left - 1);
+  if (!good) {
+    lesson.oops = lesson.step === 0 ? 'Not that one: after it Moon can hold out too long. Try another move.' : 'That lets Moon off the hook. Try another move.';
+    render(); $('live').textContent = lesson.oops;
+    return;
+  }
+  lesson.oops = ''; lesson.reveal = null;
+  P = Q; sel = -1; legal = []; lesson.left--; lesson.step++;
+  effects(Q);
+  if (over()) { puzzleDone(); return; }
+  // Moon's best defence, after a beat. The first reply was worked out when the puzzle was made.
+  const mine = lesson, first = lesson.step === 1 && z.reply;
+  lesson.wait = true; render();
+  setTimeout(() => {
+    if (lesson !== mine) return;
+    let mv = first ? E.legalMoves(P).find(x => x.from === E.sqOf(z.reply[0]) && x.to === E.sqOf(z.reply[1])) : null;
+    mv = mv ? mv.m : E.think(P, { depth: lesson.left + 1, exact: true }).move;
+    lesson.wait = false;
+    P = E.play(P, mv); lesson.left--;
+    effects(P);
+    if (over()) puzzleDone(); else { render(); $('live').textContent = 'Now finish it.'; }
+  }, 850);
+}
+
 function lessonTile(sq) {
-  const st = lessonStep();
-  if (!isHumanTurn() || !st || st.reply) return;
+  const puzzle = lesson.kind === 'puzzle', st = lessonStep();
+  if (!isHumanTurn() || (!puzzle && (!st || st.reply))) return;
   if (sel >= 0 && !peek) {
     const m = legal.find(x => x.to === sq);
     if (m) {
+      if (puzzle) { puzzleMove(m); return; }
       const Q = E.play(P, m.m);
       if (!st.want(m, P, Q)) { lesson.oops = st.oops || 'That is a legal move, but not the one this lesson is after.'; render(); $('live').textContent = lesson.oops; return; }
       lesson.oops = '';
@@ -1688,14 +1792,20 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { reviewTo(reviewAt + 1); e.preventDefault(); }
   else if (e.key === 'Escape') reviewDone();
 });
-$('learnBtn').onclick = startLessons;
-$('learnBtn2').onclick = startLessons;
+$('learnBtn').onclick = $('learnBtn2').onclick = $('lessonsBtn').onclick = () => startLessons('lesson');
+$('puzzlesBtn').onclick = () => startLessons('puzzle');
 $('lsExit').onclick = () => exitLessons(false);
-$('lsBack').onclick = () => { if (lesson && lesson.i > 0) openLesson(lesson.i - 1); };
+$('lsBack').onclick = () => { if (lesson && lesson.i > 0) openLesson(lesson.kind, lesson.i - 1); };
 $('lsNext').onclick = () => {
   if (!lesson) return;
-  if (lesson.i < LESSONS.length - 1) openLesson(lesson.i + 1);
+  if (lesson.i < course(lesson.kind).length - 1) openLesson(lesson.kind, lesson.i + 1);
+  else if (lesson.kind === 'puzzle') { puzzleAt = 0; exitLessons(false); }
   else { lessonAt = 0; exitLessons(lesson.done); }
+};
+$('lsShow').onclick = () => {
+  if (!lesson || lesson.kind !== 'puzzle' || lesson.done || lesson.wait) return;
+  lesson.reveal = puzzleAnswer(); lesson.oops = ''; sel = -1; legal = [];
+  render();
 };
 $('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (sound) play('move'); };
 $('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
@@ -1740,6 +1850,8 @@ $('ptable').innerHTML = [
   if (typeof s.danger === 'boolean') danger = s.danger;
   seen = !!s.seen || (Array.isArray(s.moves) && s.moves.length > 0);
   if (Number.isInteger(s.lessonAt) && s.lessonAt >= 0 && s.lessonAt < LESSONS.length) lessonAt = s.lessonAt;
+  if (Number.isInteger(s.puzzleAt) && s.puzzleAt >= 0 && s.puzzleAt < PUZZLES.length) puzzleAt = s.puzzleAt;
+  if (Array.isArray(s.solved)) for (const i of s.solved) if (Number.isInteger(i) && i >= 0 && i < PUZZLES.length) solved.add(i);
   if (s.record && typeof s.record === 'object') {
     for (const lv of Object.keys(LEVELS)) { const r = s.record[lv]; if (r) record[lv] = { w: r.w | 0, l: r.l | 0, d: r.d | 0 }; }
   }
