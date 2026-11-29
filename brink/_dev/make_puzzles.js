@@ -116,7 +116,8 @@ if (process.argv[2] === 'pick') {
 // the 3x3 board, and Scouts, Leapers and Riders making the key move.
 if (process.argv[2] === 'compose') {
   const rand = rng((+process.argv[3] || 1) * 7919), tries = +process.argv[4] || 1000;
-  const names = 'RXLS', most = [2, 2, 2, 3];
+  // PIECES=XLSXLSR (for example) changes the mix of extra pieces: letters that repeat come up more often.
+  const names = 'RXLS', most = [2, 2, 2, 3], mix = process.env.PIECES || 'RXLS';
   for (let t = 0; t < tries; t++) {
     const shrink = rand() < 0.45 ? 2 : 1, free = [];
     for (let sq = 0; sq < 49; sq++) if (E.RING[sq] >= shrink) free.push(sq);
@@ -125,7 +126,7 @@ if (process.argv[2] === 'compose') {
     pieces[name(free.pop())] = 'SC'; pieces[name(free.pop())] = 'MC';
     const extra = shrink === 2 ? 2 + ((rand() * 3) | 0) : 3 + ((rand() * 6) | 0);
     for (let i = 0; i < extra; i++) {
-      const side = i % 2, ty = (rand() * 4) | 0;
+      const side = i % 2, ty = names.indexOf(mix[(rand() * mix.length) | 0]);
       if (used[side][ty] >= most[ty]) continue;
       used[side][ty]++; pieces[name(free.pop())] = 'SM'[side] + names[ty];
     }

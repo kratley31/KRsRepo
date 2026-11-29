@@ -95,7 +95,8 @@ lesson wording are judged by the computer and by reading, not by watching player
 - Tests and notes moved into the repo.
 - Moves that lose at once get a "!" badge and need a second press (the first explains why).
   Pressing an enemy piece shows, in grey, where it could go. Both are part of the warnings setting.
-- Eleven interactive lessons on the real board (LESSONS in index.html). Each step has a `want`
+- Twelve interactive lessons on the real board (LESSONS in index.html); the tenth, "Buying time",
+  teaches shoving your own Scout off to restart the crumble count. Each step has a `want`
   test and a `sol` move; ui_test.js plays every lesson through its `sol` moves. The game in
   progress is set aside while lessons run and comes back on exit.
 - Looking back: press a move in the log (or "Look back over the game" at the end) to see earlier
@@ -137,7 +138,6 @@ lesson wording are judged by the computer and by reading, not by watching player
 The big pieces are done. What is left, most useful first:
 
 1. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
-2. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
 
 (A tidy-up pass was done: a script found no unused styles and no functions that are never
 called; a few unused engine exports were dropped.)
@@ -150,7 +150,7 @@ Cannot be done where this was built:
 - Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
 - Safari and Firefox.
 
-When 1 and 2 are done, stop the scheduled task: after that it would only be churn.
+When that is done, stop the scheduled task: after that it would only be churn.
 
 ## Speed
 
