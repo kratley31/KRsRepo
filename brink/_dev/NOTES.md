@@ -38,6 +38,10 @@ Things tried and dropped:
   false`): games got a quarter shorter (58 turns against 77) but the first player won 171 of
   296 decisive games, so it stays as it is. Computers do sacrifice a Scout to buy time about
   once a game; that is part of the game.
+- A shuffled back row (as in Chess960): the first player won 261 of 392 decisive games. Most
+  shuffles put a Ram on an open column or a Rider on a long diagonal, and the first move
+  shoves a piece straight off. The standard row avoids both, which leaves almost nothing to
+  shuffle.
 
 ## Balance numbers (final rules, matched computer players)
 
