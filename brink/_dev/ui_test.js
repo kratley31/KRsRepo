@@ -324,6 +324,31 @@ async function newGame(pg) {
     }
   }
 
+  /* ---- dragging a piece with the mouse ---- */
+  pg = await open(browser);
+  {
+    const centre = async sq => { const r = await tile(pg, sq).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const dragTo = async (from, to) => {
+      const [x1, y1] = await centre(from), [x2, y2] = await centre(to);
+      await pg.mouse.move(x1, y1); await pg.mouse.down();
+      await pg.mouse.move((x1 + x2) / 2, (y1 + y2) / 2, { steps: 4 });
+      const mid = await pg.locator('.piece.dragging').count();
+      await pg.mouse.move(x2, y2, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(150);
+      return mid;
+    };
+    const lifted = await dragTo(38, 31);                       // Sun Scout d2 to d3
+    ok(lifted === 1, 'a dragged piece follows the mouse');
+    ok(await turns(pg) >= 1 && await pg.locator('.piece.dragging').count() === 0, 'dropping it on a marked square makes the move');
+    await idle(pg);
+    const before = await turns(pg);
+    await dragTo(44, 24);                                      // Sun Ram c1 to the Throne: not a legal move
+    ok(await turns(pg) === before && await pg.locator('.piece.dragging').count() === 0, 'dropping it anywhere else puts it back');
+    await tile(pg, 37).click();                                // the piece is still selected, a plain press on a marked square works
+    await pg.waitForTimeout(150);
+    ok(await turns(pg) === before + 1, 'and presses still work straight after a drag');
+  }
+  await pg.context().close();
+
   /* ---- sound effects are scheduled, and muting stops them ---- */
   pg = await open(browser, null, () => {
     window.__osc = 0;
