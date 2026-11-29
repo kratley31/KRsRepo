@@ -139,8 +139,9 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .moon .body{fill:var(--moon-fill);stroke:var(--moon-ink)} .moon .ink{stroke:var(--moon-ink);fill:none} .moon .inkf{fill:var(--moon-ink)}
 .brace,.alarm{display:none;fill:none}
 .piece.braced .brace{display:block;stroke:var(--ink);stroke-width:2;stroke-dasharray:3.2 3.2}
-.piece.danger .alarm{display:block;stroke:var(--shove);stroke-width:3;animation:alarm .7s ease-in-out infinite alternate}
-@keyframes alarm{from{opacity:.25}to{opacity:1}}
+/* In danger: a red warning triangle on the piece's shoulder. (A ring would look like a shove target.) */
+.piece.danger .alarm{display:block;fill:var(--shove);stroke:var(--panel);stroke-width:1.6;stroke-linejoin:round;animation:alarm .7s ease-in-out infinite alternate}
+@keyframes alarm{from{opacity:.45}to{opacity:1}}
 .piece.lift{scale:1.1;z-index:4}
 .piece.victor svg{animation:victor 1.1s ease-in-out infinite alternate}
 @keyframes victor{from{filter:drop-shadow(0 0 2px var(--throne))}to{filter:drop-shadow(0 0 12px var(--throne)) drop-shadow(0 0 4px var(--throne))}}
@@ -157,7 +158,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .k.shove{border:2px solid var(--shove)}
 .k.drop{border:2px solid var(--shove);background:color-mix(in srgb,var(--shove) 30%,transparent)}
 .k.braced{border:2px dashed var(--ink)}
-.k.danger{border:3px solid var(--shove)}
+.k.danger{width:0;height:0;border-radius:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--shove)}
 .k.bang{background:var(--shove);color:var(--panel);font-weight:900;font-size:10px;display:inline-grid;place-items:center;line-height:1}
 
 /* ---------- panels ---------- */
@@ -1104,7 +1105,7 @@ function icon(t) {
   const n = WEIGHT[t];
   let pips = '';
   for (let k = 0; k < n; k++) pips += `<circle class="inkf" cx="${20 + (k - (n - 1) / 2) * 5}" cy="32" r="1.7"/>`;
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="alarm" cx="20" cy="20" r="19.3"/><circle class="body" cx="20" cy="20" r="17" stroke-width="2.5"/>${glyph(t)}${pips}<circle class="brace" cx="20" cy="20" r="19.3"/></svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="body" cx="20" cy="20" r="17" stroke-width="2.5"/>${glyph(t)}${pips}<circle class="brace" cx="20" cy="20" r="19.3"/><path class="alarm" d="M31 -0.5 L40 14 H22 Z"/></svg>`;
 }
 
 function buildTiles() {
@@ -1628,7 +1629,7 @@ const LESSONS = [
     done: 'You win the moment the enemy Crown falls. The same can happen to you, so watch your own Crown.' },
   { title: 'Danger',
     setup: { pieces: { e1: 'SC', e6: 'MR', b2: 'SS', a7: 'MC' } },
-    steps: [{ say: 'A red ring around a piece means it can be shoved off next turn. Here the Moon Ram can slide down the column and push your Crown off. Step your Crown out of the way.',
+    steps: [{ say: 'A red triangle on a piece means it can be shoved off next turn. Here the Moon Ram can slide down the column and push your Crown off. Step your Crown out of the way.',
       want: (m, P0) => TYPE(P0.b[m.from]) === E.CROWN && !E.fatal(P0, m.m), sol: ['e1', 'd2'], oops: 'Move your Crown, and to a square where the Ram cannot push it off.' }],
     done: 'Safe. The game warns you like this unless you turn the warnings off. In a game you can also press any enemy piece to see where it could go.' },
   { title: 'Bracing',
