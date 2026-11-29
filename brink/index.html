@@ -4,609 +4,1381 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brink</title>
-<meta name="description" content="Brink is a chess-like strategy game with no captures. You shove pieces off the edge of the board.">
+<meta name="description" content="Brink is a chess-like strategy game with no captures. You shove pieces off the edge of a board that keeps crumbling.">
+<meta name="theme-color" content="#1c1922">
+<meta property="og:title" content="Brink">
+<meta property="og:description" content="A chess-like strategy game with no captures. Shove pieces off the edge of a crumbling board.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23fff5dc' stroke='%23a95f0c' stroke-width='3'/%3E%3Cpath fill='%23a95f0c' d='M11 27 12.5 14 17 19 20 11 23 19 27.5 14 29 27Z'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#f3eee5; --panel:#fffaf2; --ink:#2a2521; --muted:#6c6259; --line:#e3d9ca;
-  --abyss:#1c1922; --abyss2:#2a2533;
-  --tile:#dccfb9; --tile-hi:#e7dcc8; --tile-edge:#cdb3a3; --throne:#e6c25e;
+  --bg:#f3eee5; --panel:#fffaf2; --ink:#2a2521; --muted:#665c53; --line:#e3d9ca;
+  --abyss:#1c1922; --abyss2:#2c2636;
+  --tile:#dccfb9; --tile-hi:#e9dfcc; --tile-edge:#d0b5a4; --throne:#e6c25e; --throne-dim:#b5a88f;
   --sun-fill:#fff5dc; --sun-ink:#a95f0c; --moon-fill:#2b3352; --moon-ink:#93d6ea;
-  --move:#2f7a45; --shove:#c23d2a; --sel:#e09f00; --last:rgba(224,159,0,.30);
-  --accent:#a95f0c; --btn:#2a2521; --btn-ink:#fffaf2;
+  --move:#2f7a45; --shove:#c23d2a; --sel:#e09f00; --last:rgba(224,159,0,.30); --hint:#2563c9;
+  --accent:#a95f0c; --btn:#2a2521; --btn-ink:#fffaf2; --warn-bg:#fbe9e4;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a69d91; --line:#302b39;
-    --abyss:#09080d; --abyss2:#15121c;
-    --tile:#4b4453; --tile-hi:#564e60; --tile-edge:#5b4048; --throne:#b8953c;
+    --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a9a094; --line:#322d3b;
+    --abyss:#09080d; --abyss2:#17131f;
+    --tile:#4b4453; --tile-hi:#585062; --tile-edge:#5d424a; --throne:#c9a444; --throne-dim:#6f6877;
     --sun-fill:#fff1cf; --sun-ink:#a95f0c; --moon-fill:#232a45; --moon-ink:#8fd3e8;
-    --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22);
-    --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a;
+    --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22); --hint:#7fb0ff;
+    --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a; --warn-bg:#3a1f1f;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a69d91; --line:#302b39;
-  --abyss:#09080d; --abyss2:#15121c;
-  --tile:#4b4453; --tile-hi:#564e60; --tile-edge:#5b4048; --throne:#b8953c;
+  --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a9a094; --line:#322d3b;
+  --abyss:#09080d; --abyss2:#17131f;
+  --tile:#4b4453; --tile-hi:#585062; --tile-edge:#5d424a; --throne:#c9a444; --throne-dim:#6f6877;
   --sun-fill:#fff1cf; --sun-ink:#a95f0c; --moon-fill:#232a45; --moon-ink:#8fd3e8;
-  --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22);
-  --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a;
+  --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22); --hint:#7fb0ff;
+  --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a; --warn-bg:#3a1f1f;
 }
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-header{max-width:1040px;margin:0 auto;padding:20px 16px 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-h1{margin:0;font-size:30px;letter-spacing:.06em;font-weight:800}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header{max-width:1060px;margin:0 auto;padding:18px 16px 2px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:30px;letter-spacing:.06em;font-weight:800;line-height:1.1}
 h1 span{color:var(--accent)}
 .tag{color:var(--muted);margin:0}
-main{max-width:1040px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-@media (max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px 24px;align-items:start;
+  grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto 1fr;
+  grid-template-areas:"board status" "board controls" "board info"}
+.board-col{grid-area:board;min-width:0}
+.status-card{grid-area:status}
+.controls{grid-area:controls}
+.info{grid-area:info;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"status" "board" "controls" "info";gap:12px}
+  header{padding-top:12px} h1{font-size:24px}
+}
 
-.abyss{background:radial-gradient(circle at 50% 50%,var(--abyss2),var(--abyss) 75%);border-radius:18px;padding:7%;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25) inset, 0 2px 0 rgba(255,255,255,.05)}
-.board{position:relative;width:100%;aspect-ratio:1/1;max-width:620px;margin:0 auto}
+/* ---------- board ---------- */
+.abyss{background:radial-gradient(circle at 50% 50%,var(--abyss2),var(--abyss) 75%);border-radius:18px;padding:6%;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,0,0,.25) inset}
+@media (max-width:520px){.abyss{padding:4.5%;border-radius:14px}}
+/* On wide screens keep the whole board in view without scrolling. */
+@media (min-width:861px){.board-wrap{max-width:max(380px, calc(100vh - 150px));margin:0 auto}}
+.board{position:relative;width:100%;aspect-ratio:1/1;max-width:640px;margin:0 auto}
+.board.quake{animation:quake .55s linear}
+@keyframes quake{10%{translate:-3px 1px}25%{translate:3px -2px}40%{translate:-2px 2px}55%{translate:2px 1px}70%{translate:-1px -1px}85%{translate:1px 1px}}
 .tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
-.tile{all:unset;position:relative;cursor:pointer;background:var(--tile);box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.18);border-radius:6px;margin:2px}
-.tile{transition:opacity .6s ease .15s, transform .6s ease .15s}
+.tile{all:unset;position:relative;cursor:pointer;background:var(--tile);border-radius:7px;margin:2px;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.18), 0 3px 0 rgba(0,0,0,.28);
+  transition:opacity .7s ease-in var(--d,0s), translate .7s ease-in var(--d,0s), scale .7s ease-in var(--d,0s), rotate .7s ease-in var(--d,0s), background-color .4s}
 .tile.edge{background:var(--tile-edge)}
-.tile.gone{opacity:0;transform:scale(.5) rotate(8deg);pointer-events:none}
-.tile.shaky{animation:shake .5s ease-in-out infinite alternate}
-@keyframes shake{from{transform:translate(-1px,0) rotate(-1deg)}to{transform:translate(1px,1px) rotate(1deg)}}
-@media (prefers-reduced-motion: reduce){.tile.shaky{animation:none;outline:2px dashed var(--shove);outline-offset:-4px}}
-.crumble{margin-top:8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
-.crumble .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.crumble .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
-.crumble.warn{color:var(--shove)}.crumble.warn .bar i{background:var(--shove)}
+.tile.gone{opacity:0;translate:0 55%;scale:.55;rotate:var(--tilt,8deg);pointer-events:none}
+.tile.shaky{animation:shake .45s ease-in-out infinite alternate}
+@keyframes shake{from{translate:-1px 0;rotate:-1.2deg}to{translate:1px 1px;rotate:1.2deg}}
 .tile.throne{background:radial-gradient(circle,var(--throne) 0 30%,transparent 31%),var(--tile-hi)}
-.tile.throne::after{content:"";position:absolute;inset:16%;border:2px dashed var(--throne);border-radius:50%;opacity:.9}
-.tile:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
-.tile.last{box-shadow:inset 0 0 0 999px var(--last), inset 0 0 0 2px rgba(0,0,0,.1)}
-.tile.sel{box-shadow:inset 0 0 0 4px var(--sel)}
-.tile .coord{position:absolute;font-size:10px;font-weight:700;opacity:.45;pointer-events:none}
-.tile .coord.f{right:4px;bottom:1px}.tile .coord.r{left:4px;top:1px}
+.tile.throne::after{content:"";position:absolute;inset:15%;border:2px dashed var(--throne);border-radius:50%}
+.tile.throne.dormant{background:radial-gradient(circle,var(--throne-dim) 0 22%,transparent 23%),var(--tile-hi)}
+.tile.throne.dormant::after{border-color:var(--throne-dim);opacity:.75}
+.tile.throne.waking::before{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid var(--throne);animation:wake 1.3s ease-out 2 both}
+@keyframes wake{from{scale:1;opacity:.95}to{scale:2.3;opacity:0}}
+.tile:focus-visible{outline:3px solid var(--sel);outline-offset:-3px;z-index:1}
+.tile.last{box-shadow:inset 0 0 0 999px var(--last), inset 0 0 0 2px rgba(0,0,0,.1), 0 3px 0 rgba(0,0,0,.28)}
+.tile.sel{box-shadow:inset 0 0 0 4px var(--sel), 0 3px 0 rgba(0,0,0,.28)}
+.tile.hint-from,.tile.hint-to{outline:3px dashed var(--hint);outline-offset:-4px;animation:hint 1s ease-in-out infinite alternate}
+@keyframes hint{from{outline-offset:-4px}to{outline-offset:-8px}}
+/* Row and column labels hug the outside of whatever board is left. */
+.coords{position:absolute;inset:0;pointer-events:none}
+.coords span{position:absolute;font-size:10px;font-weight:700;line-height:1;color:rgba(255,255,255,.6);translate:-50% -50%;transition:left .7s ease, top .7s ease, opacity .4s}
+.coords span.off{opacity:0}
 .mark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
-.mark.move::before{content:"";width:24%;height:24%;border-radius:50%;background:var(--move);opacity:.8}
+.mark.move::before{content:"";width:26%;height:26%;border-radius:50%;background:var(--move);opacity:.85}
 .mark.shove::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid var(--shove)}
-.mark.drop::before{background:color-mix(in srgb,var(--shove) 22%,transparent)}
-.mark .arr{font-size:clamp(12px,3.2vw,22px);font-weight:900;color:var(--shove);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));transform:rotate(var(--rot)) translateX(70%)}
+.mark.drop::before{background:color-mix(in srgb,var(--shove) 26%,transparent)}
+.mark svg{width:30%;height:30%;rotate:var(--rot);translate:calc(var(--ax) * 118%) calc(var(--ay) * 118%);fill:var(--shove);stroke:var(--panel);stroke-width:.8;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 
 .pieces{position:absolute;inset:0;pointer-events:none}
-.piece{position:absolute;width:calc(100%/7);height:calc(100%/7);padding:1.6%;transition:left .24s ease,top .24s ease,transform .45s ease,opacity .45s ease;z-index:2}
-.piece svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
-.piece.sun .body{fill:var(--sun-fill);stroke:var(--sun-ink)}
-.piece.sun .ink{stroke:var(--sun-ink);fill:none}
-.piece.sun .inkf{fill:var(--sun-ink)}
-.piece.moon .body{fill:var(--moon-fill);stroke:var(--moon-ink)}
-.piece.moon .ink{stroke:var(--moon-ink);fill:none}
-.piece.moon .inkf{fill:var(--moon-ink)}
-.piece.crumbling{transform:translateY(40%) scale(.1);opacity:0;transition:transform .7s ease-in .15s,opacity .7s ease-in .15s}
-.piece.falling{transform:scale(.15) rotate(70deg);opacity:0;transition:left .24s ease,top .24s ease,transform .5s ease .22s,opacity .5s ease .22s}
-.piece.lift{transform:translateY(-6%) scale(1.06);z-index:4}
+.piece{position:absolute;left:0;top:0;width:calc(100%/7);height:calc(100%/7);padding:1.5%;z-index:2;
+  translate:calc((var(--c) + var(--nx,0)) * 100%) calc((var(--r) + var(--ny,0)) * 100%);
+  transition:translate .26s cubic-bezier(.3,.7,.3,1), scale .3s ease, rotate .5s ease, opacity .4s ease}
+.piece svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.sun .body{fill:var(--sun-fill);stroke:var(--sun-ink)} .sun .ink{stroke:var(--sun-ink);fill:none} .sun .inkf{fill:var(--sun-ink)}
+.moon .body{fill:var(--moon-fill);stroke:var(--moon-ink)} .moon .ink{stroke:var(--moon-ink);fill:none} .moon .inkf{fill:var(--moon-ink)}
+.brace,.alarm{display:none;fill:none}
+.piece.braced .brace{display:block;stroke:var(--ink);stroke-width:2;stroke-dasharray:3.2 3.2}
+.piece.danger .alarm{display:block;stroke:var(--shove);stroke-width:3;animation:alarm .7s ease-in-out infinite alternate}
+@keyframes alarm{from{opacity:.25}to{opacity:1}}
+.piece.lift{scale:1.1;z-index:4}
+.piece.victor svg{animation:victor 1.1s ease-in-out infinite alternate}
+@keyframes victor{from{filter:drop-shadow(0 0 2px var(--throne))}to{filter:drop-shadow(0 0 12px var(--throne)) drop-shadow(0 0 4px var(--throne))}}
+.piece.nudge{transition:translate .18s ease}
+.piece.doomed svg{filter:drop-shadow(0 0 5px var(--shove))}
+.piece.falling{scale:.12;rotate:85deg;opacity:0;transition:translate .26s ease-out, scale .5s ease-in .2s, rotate .5s ease-in .2s, opacity .5s ease-in .2s}
+.piece.crumbling{--ny:.55;scale:.12;opacity:0;transition:translate .7s ease-in var(--d,0s), scale .7s ease-in var(--d,0s), opacity .7s ease-in var(--d,0s)}
 
-aside{display:flex;flex-direction:column;gap:14px}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 2px 0;padding:0;font-size:12.5px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend .k{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.k.move{background:var(--move);scale:.6}
+.k.shove{border:2px solid var(--shove)}
+.k.drop{border:2px solid var(--shove);background:color-mix(in srgb,var(--shove) 30%,transparent)}
+.k.braced{border:2px dashed var(--ink)}
+.k.danger{border:3px solid var(--shove)}
+
+/* ---------- panels ---------- */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.status{font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px}
+.turn{font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px;min-height:27px}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid}
 .dot.sun{background:var(--sun-fill);border-color:var(--sun-ink)}
 .dot.moon{background:var(--moon-fill);border-color:var(--moon-ink)}
-.sub{color:var(--muted);font-size:13px;margin-top:4px;min-height:1.3em}
+.thinking{display:inline-flex;gap:4px}
+.thinking i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:think 1s ease-in-out infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes think{0%,60%,100%{opacity:.25;translate:0 0}30%{opacity:1;translate:0 -3px}}
+.sub{color:var(--muted);font-size:13.5px;margin:4px 0 0;min-height:2.9em}
+.sub.alert{color:var(--ink);background:var(--warn-bg);border-left:3px solid var(--shove);padding:5px 8px;border-radius:0 6px 6px 0;margin-left:-8px}
+.stagebar{margin-top:8px}
+.again{margin:8px 0 2px}
+.status-card.over{border-color:var(--accent);animation:pop .5s ease .5s both}
+.status-card.over .sub{min-height:0}
+@keyframes pop{from{scale:.97;box-shadow:0 0 0 0 var(--accent)}60%{scale:1.01}to{scale:1;box-shadow:0 0 0 8px transparent}}
+.stages{list-style:none;display:flex;gap:6px;margin:0 0 6px;padding:0;font-size:12px;font-weight:700;color:var(--muted);align-items:center}
+.stages li{padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
+.stages li.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.stages li.past{text-decoration:line-through;opacity:.6}
+.stages .throne-chip{margin-left:auto;border-color:transparent;padding-right:0;display:flex;align-items:center;gap:5px;font-weight:600}
+.throne-chip::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--throne-dim)}
+.throne-chip.awake::before{background:var(--throne);box-shadow:0 0 0 3px color-mix(in srgb,var(--throne) 35%,transparent)}
+.meter{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.meter .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden;min-width:40px}
+.meter .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.meter.warn{color:var(--shove)}.meter.warn .bar i{background:var(--shove)}
+.fallen{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;margin:10px 2px 0;font-size:13px;color:var(--muted);align-items:center}
+@media (max-width:860px){
+  .fallen{grid-template-columns:auto 1fr}
+  .status-card{padding:12px 14px}
+}
+.tray{display:flex;gap:2px;min-height:22px;align-items:center;flex-wrap:wrap}
+.tray svg{width:20px;height:20px;display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;flex:1;min-width:130px}
-select,button{font:inherit;border-radius:9px;padding:8px 12px}
-select{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
-button{background:var(--btn);color:var(--btn-ink);border:0;font-weight:700;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+label.field{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;flex:1;min-width:96px}
+select,button{font:inherit;border-radius:9px;padding:8px 12px;min-height:40px}
+select{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:100%}
+button{background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn);font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.icon{padding:8px 10px;display:inline-grid;place-items:center}
+button.icon svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button:disabled{opacity:.45;cursor:default}
-.fallen{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
-.fallen .tray{display:flex;gap:2px;min-height:22px;align-items:center}
-.fallen .tray svg{width:22px;height:22px}
-.log{max-height:180px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;padding-left:30px}
-.log li.fall{color:var(--shove);font-weight:700}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.actions{margin-bottom:12px}
+.actions button{flex:1 1 auto;white-space:nowrap}.actions button.icon{flex:none}
+#soundBtn[aria-pressed="true"] .off,#soundBtn[aria-pressed="false"] .on{display:none}
+.field.wide{flex:1.8}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:12px;cursor:pointer}
+.check input{margin:3px 0 0;accent-color:var(--accent)}
+.record{font-size:13px;color:var(--muted);margin:10px 0 0}
 details summary{cursor:pointer;font-weight:700}
 .rules p,.rules li{font-size:13.5px}
 .rules ul{padding-left:18px;margin:6px 0}
-.ptable{display:grid;grid-template-columns:30px 1fr;gap:6px 10px;align-items:center;font-size:13px;margin-top:8px}
-.ptable svg{width:30px;height:30px}
-.banner{position:absolute;inset:0;display:none;place-items:center;z-index:10;pointer-events:none}
-.banner.show{display:grid}
-.banner div{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:14px 22px;border-radius:14px;font-weight:800;font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:auto;text-align:center}
-.banner small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.rules li{margin-bottom:5px}
+.rules h3{font-size:13.5px;margin:14px 0 6px}
+.ptable{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:13px}
+.ptable b{display:block}
+.diagram{display:grid;grid-template-columns:repeat(5,12px);grid-template-rows:repeat(5,12px);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.diagram i{background:var(--panel);display:grid;place-items:center}
+.diagram i.to::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--move)}
+.diagram i.me{background:var(--sun-ink)}
+.log{max-height:200px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:8px 0 0;padding-left:34px}
+.log li.fall{color:var(--shove);font-weight:700}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .tile.shaky{outline:2px dashed var(--shove);outline-offset:-4px}
+}
 </style>
 </head>
 <body>
 <header>
   <h1>BRIN<span>K</span></h1>
-  <p class="tag">No captures. Shove pieces off the edge.</p>
+  <p class="tag">No captures. Shove pieces off a crumbling board.</p>
 </header>
+<noscript><p style="max-width:1060px;margin:0 auto;padding:12px 16px">Brink needs JavaScript to run.</p></noscript>
 <main>
-  <section>
-    <div class="abyss">
-      <div class="board" id="board">
-        <div class="tiles" id="tiles"></div>
-        <div class="pieces" id="pieces"></div>
-        <div class="banner" id="banner"><div id="bannerText"></div></div>
-      </div>
+  <section class="card status-card" id="statusCard" aria-label="Game status">
+    <div class="turn"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span><span class="thinking" id="thinking" hidden><i></i><i></i><i></i></span></div>
+    <p class="sub" id="sub"></p>
+    <p class="again" id="again" hidden><button id="againBtn">Play again</button></p>
+    <div class="stagebar">
+      <ol class="stages" id="stages" aria-label="Board size">
+        <li>7×7</li><li>5×5</li><li>3×3</li>
+        <li class="throne-chip" id="throneChip">Throne asleep</li>
+      </ol>
+      <div class="meter" id="meter"><span id="meterText"></span><span class="bar"><i id="meterBar"></i></span></div>
     </div>
   </section>
-  <aside>
-    <div class="card">
-      <div class="status"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span></div>
-      <div class="sub" id="sub"></div>
-      <div class="crumble" id="crumble"><span id="crumbleText"></span><span class="bar"><i id="crumbleBar"></i></span></div>
-      <div class="fallen">
-        <div>Sun pieces lost<div class="tray" id="trayS"></div></div>
-        <div>Moon pieces lost<div class="tray" id="trayM"></div></div>
+
+  <section class="board-col">
+    <div class="board-wrap">
+    <div class="abyss" id="abyss">
+      <div class="board" id="board">
+        <div class="tiles" id="tiles" role="group" aria-label="Game board. Use the arrow keys to move between squares."></div>
+        <div class="coords" id="coords" aria-hidden="true"></div>
+        <div class="pieces" id="pieces" aria-hidden="true"></div>
       </div>
     </div>
-    <div class="card">
-      <div class="row">
-        <label>Opponent
-          <select id="mode">
-            <option value="ai-sun">Play Sun vs computer</option>
-            <option value="ai-moon">Play Moon vs computer</option>
-            <option value="pvp">Two players</option>
-          </select>
-        </label>
-        <label>Difficulty
-          <select id="level">
-            <option value="easy">Easy</option>
-            <option value="normal" selected>Normal</option>
-            <option value="hard">Hard</option>
-          </select>
-        </label>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button id="newBtn">New game</button>
-        <button class="ghost" id="undoBtn">Undo</button>
-      </div>
+    <div class="fallen">
+      <span>Sun lost</span><div class="tray" id="trayS" role="img"></div>
+      <span>Moon lost</span><div class="tray" id="trayM" role="img"></div>
     </div>
-    <div class="card rules">
-      <details open>
+    <ul class="legend" aria-label="Legend">
+      <li><span class="k move"></span>Move</li>
+      <li><span class="k shove"></span>Shove</li>
+      <li><span class="k drop"></span>Shove off the edge</li>
+      <li><span class="k braced"></span>Braced</li>
+      <li><span class="k danger"></span>In danger</li>
+    </ul>
+    </div>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </section>
+
+  <section class="card controls" aria-label="Game controls">
+    <div class="row actions">
+      <button id="newBtn">New game</button>
+      <button class="ghost" id="undoBtn">Undo</button>
+      <button class="ghost" id="hintBtn">Hint</button>
+      <button class="ghost icon" id="soundBtn" aria-pressed="true" aria-label="Sound" title="Sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
+      </button>
+    </div>
+    <div class="row">
+      <label class="field wide">Opponent
+        <select id="mode">
+          <option value="ai-sun">Play Sun vs computer</option>
+          <option value="ai-moon">Play Moon vs computer</option>
+          <option value="pvp">Two players</option>
+        </select>
+      </label>
+      <label class="field">Difficulty
+        <select id="level">
+          <option value="easy">Easy</option>
+          <option value="normal">Normal</option>
+          <option value="hard">Hard</option>
+          <option value="expert">Expert</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="dangerChk" checked> Warn me when a piece of mine can be shoved off</label>
+    <p class="record" id="record"></p>
+  </section>
+
+  <div class="info">
+    <section class="card rules">
+      <details id="rulesBox" open>
         <summary>How to play</summary>
-        <p><b>Win</b> by shoving the enemy <b>Crown</b> off the board, or by moving your Crown onto the gold <b>Throne</b> in the center and keeping it there through <b>two</b> of your opponent's turns.</p>
+        <p><b>Win</b> by shoving the enemy <b>Crown</b> off the board, or by holding the <b>Throne</b>: keep your Crown on the center square through two of your opponent's turns.</p>
         <ul>
-          <li>Nothing is captured. Move into an occupied square to <b>shove</b>: the whole line of pieces ahead moves one square in the direction you're moving. A piece pushed past the edge <b>falls</b> and is out of the game.</li>
-          <li><b>Weight:</b> you can shove a line only if its total weight is at most your piece's weight. Weight is shown by the pips on each token. Your own pieces count toward the weight, and you may shove them, but you can never push your own Crown off.</li>
-          <li>Sliding pieces stop at the first piece they reach. They may shove that piece.</li>
-          <li><b>The edge crumbles.</b> After every 10 moves each (20 turns) with no piece falling, the outer ring of squares collapses and everything on it falls. This can happen twice, shrinking the board 7×7 → 5×5 → 3×3. If your Crown goes down with it, you lose.</li>
-          <li><b>Final board:</b> on the 3×3 board, a Crown only has to hold the Throne through <b>one</b> enemy turn. If 20 moves each pass there with no piece falling, the game is a draw.</li>
-          <li>A player with no legal move loses.</li>
+          <li><b>Shove.</b> Nothing is captured. Move into an occupied square and the whole line of pieces ahead slides one square. A piece pushed past the edge <b>falls</b> and is out of the game.</li>
+          <li><b>Weight.</b> A piece can shove a line only if the line weighs no more than it does. Weight is the number of pips on a piece. Your own pieces count and can be shoved, but you can never push your own Crown off.</li>
+          <li><b>Brace.</b> A piece that has just shoved is braced, shown by a dashed ring. It cannot be shoved on the very next turn.</li>
+          <li><b>The edge crumbles.</b> After 10 moves each (20 turns) with nothing falling, the outer ring of squares collapses and takes everything on it down. The board shrinks 7×7 → 5×5 → 3×3. Every fall restarts the count. If your Crown goes down with the edge, you lose.</li>
+          <li><b>The Throne sleeps</b> until the edge crumbles for the first time. Before that, standing on it wins nothing.</li>
+          <li>A player with no legal move loses. On the 3×3 board, 20 moves each with nothing falling is a draw.</li>
         </ul>
+        <h3>The pieces</h3>
         <div class="ptable" id="ptable"></div>
       </details>
-    </div>
-    <div class="card">
+    </section>
+    <section class="card">
       <details>
         <summary>Move log</summary>
         <ol class="log" id="log"></ol>
       </details>
-    </div>
-  </aside>
+    </section>
+  </div>
 </main>
 
 <script>
-/* ================= ENGINE ================= */
-const N = 7, CENTER = 3 * 7 + 3;
-const T = { CROWN: 0, RAM: 1, RIDER: 2, LEAPER: 3, SCOUT: 4 };
-const NAME = ['Crown', 'Ram', 'Rider', 'Leaper', 'Scout'];
-const WEIGHT = [2, 3, 2, 1, 1];
-const VALUE = [0, 4.2, 3.2, 2.4, 1];
-const ORTH = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ALL = ORTH.concat(DIAG);
-const SUN = 0, MOON = 1, SIDE = ['Sun', 'Moon'];
-const CRUMBLE_EVERY = 20, MAX_SHRINK = 2, FINAL_DRAW = 40;
-// On the final 3×3 board the Throne only has to survive one enemy turn.
-const holdToWin = shrink => shrink >= MAX_SHRINK ? 1 : 2;
-const inb = (r, c, k = 0) => r >= k && r < N - k && c >= k && c < N - k;
+function BrinkEngine(overrides) {
+  'use strict';
+  /* ---------- constants ---------- */
+  const NSQ = 49, CENTER = 24, NONE = -1, DRAW = 2, SUN = 0, MOON = 1;
+  const CROWN = 0, RAM = 1, RIDER = 2, LEAPER = 3, SCOUT = 4;
+  const NAME = ['Crown', 'Ram', 'Rider', 'Leaper', 'Scout'];
+  const WEIGHT = [2, 3, 2, 1, 1];
+  const RULES = Object.assign({
+    crumbleEvery: 20,  // turns without a fall before the outer ring collapses
+    maxShrink: 2,      // number of collapses: 7x7 -> 5x5 -> 3x3
+    finalDraw: 40,     // turns without a fall on the final board before a draw
+    hold: 2,           // enemy turns a Crown must survive on the Throne
+    throneFrom: 1,     // collapses before the Throne wakes
+  }, overrides || {});
+  const R = { NONE: 0, CROWN: 1, THRONE: 2, CRUMBLE: 3, BOTH: 4, CLOCK: 5, STUCK: 6 };
 
-function initialState() {
-  const cells = Array(49).fill(null); let id = 0;
-  const back = [T.LEAPER, T.RIDER, T.RAM, T.CROWN, T.RAM, T.RIDER, T.LEAPER];
-  for (let c = 0; c < 7; c++) {
-    cells[c] = { id: id++, t: back[c], s: MOON };
-    cells[42 + c] = { id: id++, t: back[c], s: SUN };
-  }
-  for (const c of [2, 3, 4]) {
-    cells[7 + c] = { id: id++, t: T.SCOUT, s: MOON };
-    cells[35 + c] = { id: id++, t: T.SCOUT, s: SUN };
-  }
-  return { cells, turn: SUN, ply: 0, winner: null, reason: '', last: null, quiet: 0, hold: [0, 0], shrink: 0 };
-}
-
-// k = how many outer rings have crumbled away; squares inside the remaining board are "on the board".
-function tryTarget(cells, k, ms, from, p, r, c, dr, dc) {
-  if (!inb(r, c, k)) return;
-  const to = r * 7 + c;
-  if (!cells[to]) { ms.push({ from, to, dr, dc, shove: false }); return; }
-  let w = 0, n = 0, rr = r, cc = c;
-  while (inb(rr, cc, k) && cells[rr * 7 + cc]) { w += WEIGHT[cells[rr * 7 + cc].t]; n++; rr += dr; cc += dc; }
-  if (w > WEIGHT[p.t]) return;
-  let fall = null;
-  if (!inb(rr, cc, k)) {
-    fall = cells[(rr - dr) * 7 + (cc - dc)];
-    if (fall.t === T.CROWN && fall.s === p.s) return;
-  }
-  ms.push({ from, to, dr, dc, shove: true, n, fall });
-}
-
-function genMoves(st, side) {
-  const ms = [], cells = st.cells, k = st.shrink;
-  for (let i = 0; i < 49; i++) {
-    const p = cells[i]; if (!p || p.s !== side) continue;
+  /* ---------- geometry ---------- */
+  const ROW = new Int8Array(NSQ), COL = new Int8Array(NSQ), RING = new Int8Array(NSQ), CHEB = new Int8Array(NSQ);
+  for (let i = 0; i < NSQ; i++) {
     const r = (i / 7) | 0, c = i % 7;
-    if (p.t === T.CROWN || p.t === T.SCOUT) {
-      for (const [dr, dc] of (p.t === T.CROWN ? ALL : ORTH)) tryTarget(cells, k, ms, i, p, r + dr, c + dc, dr, dc);
-    } else if (p.t === T.LEAPER) {
-      for (const [dr, dc] of ALL) tryTarget(cells, k, ms, i, p, r + 2 * dr, c + 2 * dc, dr, dc);
-    } else {
-      for (const [dr, dc] of (p.t === T.RAM ? ORTH : DIAG)) {
-        let rr = r + dr, cc = c + dc;
-        while (inb(rr, cc, k)) {
-          if (cells[rr * 7 + cc]) { tryTarget(cells, k, ms, i, p, rr, cc, dr, dc); break; }
-          ms.push({ from: i, to: rr * 7 + cc, dr, dc, shove: false });
-          rr += dr; cc += dc;
+    ROW[i] = r; COL[i] = c; RING[i] = Math.min(r, c, 6 - r, 6 - c); CHEB[i] = 3 - RING[i];
+  }
+  // Directions 0-3 are orthogonal, 4-7 diagonal. OPP[d] is the reverse of d.
+  const DR = [1, -1, 0, 0, 1, 1, -1, -1], DC = [0, 0, 1, -1, 1, -1, 1, -1], OPP = [1, 0, 3, 2, 7, 6, 5, 4];
+  const STEP = new Int8Array(8 * NSQ);
+  for (let d = 0; d < 8; d++) for (let i = 0; i < NSQ; i++) {
+    const r = ROW[i] + DR[d], c = COL[i] + DC[d];
+    STEP[d * NSQ + i] = (r >= 0 && r < 7 && c >= 0 && c < 7) ? r * 7 + c : -1;
+  }
+
+  /* ---------- pieces: code = 1 + side*5 + type, 0 = empty ---------- */
+  const SIDE_OF = new Int8Array([-1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+  const TYPE_OF = new Int8Array([-1, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4]);
+  const W_OF = new Int8Array(11);
+  for (let c = 1; c < 11; c++) W_OF[c] = WEIGHT[TYPE_OF[c]];
+  const codeOf = (s, t) => 1 + s * 5 + t;
+
+  /* ---------- moves: packed ints ---------- */
+  // bits 0-5 from, 6-11 to, 12-14 direction, 15 shove, 16 something falls, 17-20 falling piece code, 21-23 line length
+  const SHOVE = 1 << 15, FALL = 1 << 16;
+
+  /* ---------- zobrist ---------- */
+  let seed = 0x9E3779B9 | 0;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+  const Z1 = new Int32Array(11 * NSQ), Z2 = new Int32Array(11 * NSQ);
+  for (let i = NSQ; i < 11 * NSQ; i++) { Z1[i] = rnd(); Z2[i] = rnd(); }
+  const ZT1 = rnd(), ZT2 = rnd();
+  const ZS1 = new Int32Array(4), ZS2 = new Int32Array(4), ZQ1 = new Int32Array(64), ZQ2 = new Int32Array(64);
+  const ZH1 = new Int32Array(16), ZH2 = new Int32Array(16), ZB1 = new Int32Array(50), ZB2 = new Int32Array(50);
+  for (const a of [ZS1, ZS2, ZQ1, ZQ2, ZH1, ZH2, ZB1, ZB2]) for (let i = 0; i < a.length; i++) a[i] = rnd();
+
+  /* ---------- position ---------- */
+  function initial() {
+    const P = {
+      b: new Int8Array(NSQ), ids: new Int8Array(NSQ).fill(-1),
+      turn: SUN, ply: 0, quiet: 0, shrink: 0, h0: 0, h1: 0, k1: 0, k2: 0, braced: -1,
+      winner: NONE, reason: 0, last: null,
+    };
+    const back = [LEAPER, RIDER, RAM, CROWN, RAM, RIDER, LEAPER];
+    let id = 0;
+    const put = (sq, s, t) => { P.b[sq] = codeOf(s, t); P.ids[sq] = id++; };
+    for (let c = 0; c < 7; c++) { put(c, MOON, back[c]); put(42 + c, SUN, back[c]); }
+    for (const c of [2, 3, 4]) { put(7 + c, MOON, SCOUT); put(35 + c, SUN, SCOUT); }
+    rehash(P);
+    return P;
+  }
+  function rehash(P) {
+    let k1 = ZS1[P.shrink], k2 = ZS2[P.shrink];
+    if (P.turn) { k1 ^= ZT1; k2 ^= ZT2; }
+    for (let i = 0; i < NSQ; i++) if (P.b[i]) { k1 ^= Z1[P.b[i] * NSQ + i]; k2 ^= Z2[P.b[i] * NSQ + i]; }
+    P.k1 = k1; P.k2 = k2;
+  }
+  function clone(P) {
+    const Q = Object.assign({}, P);
+    Q.b = P.b.slice(); Q.ids = P.ids.slice(); Q.last = null;
+    return Q;
+  }
+
+  /* ---------- move generation ---------- */
+  function target(P, out, n, from, to, d, w, side) {
+    const b = P.b;
+    if (!b[to]) { out[n] = from | to << 6 | d << 12; return n + 1; }
+    const k = P.shrink, braced = P.braced, sd = d * NSQ;
+    let s = to, tw = 0, cnt = 0, last = to;
+    while (s >= 0 && RING[s] >= k && b[s]) {
+      if (s === braced) return n;                                    // a braced piece cannot be shoved
+      tw += W_OF[b[s]]; if (tw > w) return n;                        // too heavy
+      cnt++; last = s; s = STEP[sd + s];
+    }
+    let m = from | to << 6 | d << 12 | SHOVE | cnt << 21;
+    if (!(s >= 0 && RING[s] >= k)) {
+      const fc = b[last];
+      if (TYPE_OF[fc] === CROWN && SIDE_OF[fc] === side) return n;   // never your own Crown
+      m |= FALL | fc << 17;
+    }
+    out[n] = m; return n + 1;
+  }
+  function gen(P, side, out) {
+    const b = P.b, k = P.shrink;
+    let n = 0;
+    for (let sq = 0; sq < NSQ; sq++) {
+      const c = b[sq]; if (!c || SIDE_OF[c] !== side) continue;
+      const t = TYPE_OF[c], w = W_OF[c];
+      if (t === CROWN || t === SCOUT) {
+        const nd = t === CROWN ? 8 : 4;
+        for (let d = 0; d < nd; d++) { const to = STEP[d * NSQ + sq]; if (to >= 0 && RING[to] >= k) n = target(P, out, n, sq, to, d, w, side); }
+      } else if (t === LEAPER) {
+        for (let d = 0; d < 8; d++) {
+          const mid = STEP[d * NSQ + sq]; if (mid < 0) continue;
+          const to = STEP[d * NSQ + mid]; if (to >= 0 && RING[to] >= k) n = target(P, out, n, sq, to, d, w, side);
+        }
+      } else {
+        const d0 = t === RAM ? 0 : 4;
+        for (let d = d0; d < d0 + 4; d++) {
+          let to = STEP[d * NSQ + sq];
+          while (to >= 0 && RING[to] >= k) {
+            if (b[to]) { n = target(P, out, n, sq, to, d, w, side); break; }
+            out[n++] = sq | to << 6 | d << 12;
+            to = STEP[d * NSQ + to];
+          }
         }
       }
     }
+    return n;
   }
-  return ms;
-}
 
-const ring = i => { const r = (i / 7) | 0, c = i % 7; return Math.min(r, c, 6 - r, 6 - c); };
+  /* ---------- make / unmake ---------- */
+  const FR = 16, U = new Int32Array(FR * 512), CST = [], LINE = new Int8Array(8);
+  let sp = 0;
+  function make(P, m) {
+    const from = m & 63, to = (m >> 6) & 63, d = (m >> 12) & 7, b = P.b, ids = P.ids, k = P.shrink, side = P.turn;
+    const base = sp * FR; sp++;
+    U[base] = m; U[base + 1] = P.quiet; U[base + 2] = P.h0; U[base + 3] = P.h1; U[base + 4] = k; U[base + 5] = P.k1; U[base + 6] = P.k2;
+    U[base + 7] = P.braced; U[base + 8] = P.winner; U[base + 9] = P.reason; U[base + 10] = -1; U[base + 14] = CST.length;
+    let k1 = P.k1, k2 = P.k2;
+    const mover = b[from], mid = ids[from];
+    b[from] = 0; ids[from] = -1; k1 ^= Z1[mover * NSQ + from]; k2 ^= Z2[mover * NSQ + from];
+    let fell = 0;
+    if (m & SHOVE) {
+      let s = to, cnt = 0;
+      while (s >= 0 && RING[s] >= k && b[s]) { LINE[cnt++] = s; s = STEP[d * NSQ + s]; }
+      let j = cnt - 1;
+      if (!(s >= 0 && RING[s] >= k)) {
+        const fs = LINE[j]; fell = b[fs];
+        U[base + 10] = fs; U[base + 11] = fell; U[base + 12] = ids[fs];
+        k1 ^= Z1[fell * NSQ + fs]; k2 ^= Z2[fell * NSQ + fs];
+        b[fs] = 0; ids[fs] = -1; s = fs; j--;
+      }
+      for (; j >= 0; j--) {
+        const a = LINE[j], c = b[a];
+        b[s] = c; ids[s] = ids[a]; b[a] = 0; ids[a] = -1;
+        k1 ^= Z1[c * NSQ + a] ^ Z1[c * NSQ + s]; k2 ^= Z2[c * NSQ + a] ^ Z2[c * NSQ + s];
+        s = a;
+      }
+    }
+    b[to] = mover; ids[to] = mid; k1 ^= Z1[mover * NSQ + to]; k2 ^= Z2[mover * NSQ + to];
 
-function apply(st, m) {
-  const cells = st.cells.slice(), k = st.shrink;
-  const p = cells[m.from]; cells[m.from] = null;
-  let fallen = null;
-  if (m.shove) {
-    let r = (m.to / 7) | 0, c = m.to % 7; const line = [];
-    while (inb(r, c, k) && cells[r * 7 + c]) { line.push([r, c]); r += m.dr; c += m.dc; }
-    for (let j = line.length - 1; j >= 0; j--) {
-      const [lr, lc] = line[j], q = cells[lr * 7 + lc], nr = lr + m.dr, nc = lc + m.dc;
-      if (inb(nr, nc, k)) cells[nr * 7 + nc] = q; else fallen = { piece: q, r: lr, c: lc };
-      cells[lr * 7 + lc] = null;
+    const next = 1 - side;
+    let winner = NONE, reason = 0, quiet = P.quiet + 1, shrink = k;
+    if (fell) {
+      quiet = 0;
+      if (TYPE_OF[fell] === CROWN) { winner = side; reason = R.CROWN; }
+    }
+    // The edge crumbles: too long without a fall and the outer ring goes, with everything on it.
+    if (winner === NONE && k < RULES.maxShrink && quiet >= RULES.crumbleEvery) {
+      let lost0 = false, lost1 = false;
+      for (let i = 0; i < NSQ; i++) if (RING[i] === k && b[i]) {
+        const c = b[i]; CST.push(i, c, ids[i]);
+        k1 ^= Z1[c * NSQ + i]; k2 ^= Z2[c * NSQ + i];
+        if (TYPE_OF[c] === CROWN) { if (SIDE_OF[c] === SUN) lost0 = true; else lost1 = true; }
+        b[i] = 0; ids[i] = -1;
+      }
+      k1 ^= ZS1[k] ^ ZS1[k + 1]; k2 ^= ZS2[k] ^ ZS2[k + 1];
+      shrink = k + 1; quiet = 0;
+      if (lost0 && lost1) { winner = DRAW; reason = R.BOTH; }
+      else if (lost0) { winner = MOON; reason = R.CRUMBLE; }
+      else if (lost1) { winner = SUN; reason = R.CRUMBLE; }
+    }
+    // The Throne: count the turns a Crown has started on the center square.
+    let h0 = P.h0, h1 = P.h1;
+    const cc = b[CENTER];
+    if (cc && TYPE_OF[cc] === CROWN && k >= RULES.throneFrom) {      // k: the Throne must already be awake when the turn began
+      if (SIDE_OF[cc] === SUN) { h1 = 0; if (next === SUN) h0++; } else { h0 = 0; if (next === MOON) h1++; }
+    } else { h0 = 0; h1 = 0; }
+    if (winner === NONE && (next === SUN ? h0 : h1) >= RULES.hold) { winner = next; reason = R.THRONE; }
+    if (winner === NONE && shrink >= RULES.maxShrink && quiet >= RULES.finalDraw) { winner = DRAW; reason = R.CLOCK; }
+
+    k1 ^= ZT1; k2 ^= ZT2;
+    P.k1 = k1; P.k2 = k2; P.quiet = quiet; P.shrink = shrink; P.h0 = h0; P.h1 = h1; P.winner = winner; P.reason = reason;
+    P.braced = (m & SHOVE) ? to : -1;                              // the piece that shoved is braced for one turn
+    P.turn = next; P.ply++;
+  }
+  function unmake(P) {
+    sp--;
+    const base = sp * FR, m = U[base], from = m & 63, to = (m >> 6) & 63, d = (m >> 12) & 7, b = P.b, ids = P.ids;
+    const c0 = U[base + 14];
+    for (let i = CST.length - 3; i >= c0; i -= 3) { b[CST[i]] = CST[i + 1]; ids[CST[i]] = CST[i + 2]; }
+    CST.length = c0;
+    const mover = b[to], mid = ids[to];
+    b[to] = 0; ids[to] = -1;
+    if (m & SHOVE) {
+      const cnt = (m >> 21) & 7, fs = U[base + 10], shifted = fs >= 0 ? cnt - 1 : cnt;
+      let dst = to, src = STEP[d * NSQ + to];
+      for (let j = 0; j < shifted; j++) { b[dst] = b[src]; ids[dst] = ids[src]; b[src] = 0; ids[src] = -1; dst = src; src = STEP[d * NSQ + src]; }
+      if (fs >= 0) { b[fs] = U[base + 11]; ids[fs] = U[base + 12]; }
+    }
+    b[from] = mover; ids[from] = mid;
+    P.quiet = U[base + 1]; P.h0 = U[base + 2]; P.h1 = U[base + 3]; P.shrink = U[base + 4]; P.k1 = U[base + 5]; P.k2 = U[base + 6];
+    P.braced = U[base + 7]; P.winner = U[base + 8]; P.reason = U[base + 9];
+    P.turn = 1 - P.turn; P.ply--;
+  }
+
+  /* ---------- threats ---------- */
+  // Could the piece on edge square `sq` be shoved off the board by one move of side `by`?
+  function fallThreat(P, sq, by) {
+    const b = P.b, k = P.shrink, braced = by === P.turn ? P.braced : -1;
+    for (let d = 0; d < 8; d++) {
+      const out = STEP[d * NSQ + sq];
+      if (out >= 0 && RING[out] >= k) continue;             // d does not point off the board here
+      const back = OPP[d] * NSQ;
+      let s = sq, tw = 0;
+      for (;;) {                                            // s: the square the pusher would enter
+        if (s === braced) break;
+        tw += W_OF[b[s]]; if (tw > 3) break;
+        const p1 = STEP[back + s];
+        if (!(p1 >= 0 && RING[p1] >= k)) break;
+        const c1 = b[p1], p2 = STEP[back + p1], on2 = p2 >= 0 && RING[p2] >= k;
+        if (on2 && tw <= 1) { const c2 = b[p2]; if (c2 && SIDE_OF[c2] === by && TYPE_OF[c2] === LEAPER) return true; }
+        if (c1) {
+          if (SIDE_OF[c1] === by && W_OF[c1] >= tw) {
+            const t1 = TYPE_OF[c1];
+            if (t1 === CROWN || (d < 4 ? (t1 === SCOUT || t1 === RAM) : t1 === RIDER)) return true;
+          }
+          s = p1; continue;                                 // the line goes on
+        }
+        let p = p2;
+        while (p >= 0 && RING[p] >= k && !b[p]) p = STEP[back + p];
+        if (p >= 0 && RING[p] >= k) {
+          const cs = b[p];
+          if (SIDE_OF[cs] === by && W_OF[cs] >= tw && TYPE_OF[cs] === (d < 4 ? RAM : RIDER)) return true;
+        }
+        break;
+      }
+    }
+    return false;
+  }
+  function crownSq(P, side) {
+    const code = codeOf(side, CROWN), b = P.b;
+    for (let i = 0; i < NSQ; i++) if (b[i] === code) return i;
+    return -1;
+  }
+  // "Check": the side to move loses at once unless it deals with something this turn.
+  function inCheck(P) {
+    const b = P.b, k = P.shrink, me = P.turn, opp = 1 - me;
+    const cc = b[CENTER];
+    if (cc && TYPE_OF[cc] === CROWN && SIDE_OF[cc] === opp && k >= RULES.throneFrom && (opp === SUN ? P.h0 : P.h1) + 1 >= RULES.hold) return true;
+    const cs = crownSq(P, me);
+    if (cs < 0 || RING[cs] !== k) return false;
+    if (k < RULES.maxShrink && P.quiet + 2 >= RULES.crumbleEvery) return true;
+    return fallThreat(P, cs, opp);
+  }
+
+  /* ---------- evaluation (centi-units, from the side to move) ---------- */
+  const VAL = [0, 420, 320, 230, 100];
+  const DV = [new Int16Array(12), new Int16Array(12)];
+  function doom(vals, n, movesLeft, pliesLeft) {
+    if (!n) return 0;
+    for (let i = 1; i < n; i++) { const v = vals[i]; let j = i - 1; while (j >= 0 && vals[j] < v) { vals[j + 1] = vals[j]; j--; } vals[j + 1] = v; }
+    let loss = 0;
+    for (let i = movesLeft; i < n; i++) loss += vals[i];
+    return (pliesLeft <= 8 ? loss : loss * 0.75) + n * 14 + (movesLeft - n < 2 ? n * 10 : 0);
+  }
+  function evaluate(P) {
+    const b = P.b, k = P.shrink, turn = P.turn, doomed = k < RULES.maxShrink;
+    let s0 = 0, s1 = 0, n0 = 0, n1 = 0;
+    for (let sq = 0; sq < NSQ; sq++) {
+      const c = b[sq]; if (!c) continue;
+      const s = SIDE_OF[c], t = TYPE_OF[c], e = RING[sq] - k;
+      let v;
+      if (t === CROWN) {
+        v = (3 - CHEB[sq]) * 35 + (e === 0 ? -160 : e === 1 ? -30 : 0);
+        if (sq === CENTER) v += 60 + (s === SUN ? P.h0 : P.h1) * (doomed ? 140 : 300);
+        if (e === 0 && fallThreat(P, sq, 1 - s)) v -= s === turn ? 250 : 2500;
+      } else {
+        v = VAL[t] + (3 - CHEB[sq]) * 6;
+        if (e === 0) { v -= VAL[t] >> 3; if (fallThreat(P, sq, 1 - s)) v -= s === turn ? VAL[t] >> 2 : VAL[t] >> 1; }
+      }
+      if (doomed && e === 0) { if (s === SUN) DV[0][n0++] = t === CROWN ? 3000 : VAL[t]; else DV[1][n1++] = t === CROWN ? 3000 : VAL[t]; }
+      if (s === SUN) s0 += v; else s1 += v;
+    }
+    if (doomed) {
+      const left = RULES.crumbleEvery - P.quiet, mine = (left + 1) >> 1, theirs = left >> 1;
+      s0 -= doom(DV[0], n0, turn === SUN ? mine : theirs, left);
+      s1 -= doom(DV[1], n1, turn === MOON ? mine : theirs, left);
+    }
+    return ((turn === SUN ? s0 - s1 : s1 - s0) + 8) | 0;
+  }
+
+  /* ---------- search ---------- */
+  const MATE = 30000, INF = 32000, MAXPLY = 60;
+  const TT_BITS = 18, TT_SIZE = 1 << TT_BITS, TT_MASK = TT_SIZE - 1;
+  let ttKey = null, ttVal, ttMove, ttInfo;
+  const ML = [], MS = [], KILL = new Int32Array(MAXPLY * 2 + 4), HIST = new Int32Array(2 * NSQ * NSQ);
+  for (let i = 0; i <= MAXPLY + 1; i++) { ML.push(new Int32Array(128)); MS.push(new Int32Array(128)); }
+  let nodes = 0, stop = false, deadline = 0, nodeLimit = 0, rootDepth = 0;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  function scoreMoves(P, ml, ms, n, ttm, ply) {
+    const side = P.turn, k0 = KILL[ply * 2], k1 = KILL[ply * 2 + 1], hb = side * NSQ * NSQ;
+    for (let i = 0; i < n; i++) {
+      const m = ml[i]; let s;
+      if ((m & 4095) === ttm) s = 1 << 30;
+      else if (m & FALL) {
+        const fc = (m >> 17) & 15;
+        s = SIDE_OF[fc] !== side ? (TYPE_OF[fc] === CROWN ? 1 << 29 : (1 << 24) + VAL[TYPE_OF[fc]]) : -(1 << 24);
+      }
+      else if (m === k0) s = 1 << 22;
+      else if (m === k1) s = (1 << 22) - 1;
+      else s = HIST[hb + (m & 63) * NSQ + ((m >> 6) & 63)] + (m & SHOVE ? 60 : 0) + (((m >> 6) & 63) === CENTER ? 40 : 0);
+      ms[i] = s;
     }
   }
-  cells[m.to] = p;
-  const next = 1 - st.turn;
-  let winner = null, reason = '';
-  if (fallen && fallen.piece.t === T.CROWN) { winner = st.turn; reason = 'crown'; }
-
-  // Crumbling edge: too long without a fall and the outer ring collapses.
-  let quiet = fallen ? 0 : st.quiet + 1, shrink = k, collapsed = null;
-  if (winner === null && quiet >= CRUMBLE_EVERY && k < MAX_SHRINK) {
-    collapsed = [];
-    for (let i = 0; i < 49; i++) if (ring(i) === k && cells[i]) { collapsed.push({ piece: cells[i], r: (i / 7) | 0, c: i % 7 }); cells[i] = null; }
-    shrink = k + 1; quiet = 0;
-    const lost = collapsed.filter(f => f.piece.t === T.CROWN).map(f => f.piece.s);
-    if (lost.length === 2) { winner = -1; reason = 'bothcrowns'; }
-    else if (lost.length === 1) { winner = 1 - lost[0]; reason = 'crumble'; }
-  }
-
-  // Throne: count how many of its own turns a Crown has started on the center square.
-  const hold = st.hold.slice();
-  const onThrone = cells[CENTER] && cells[CENTER].t === T.CROWN ? cells[CENTER].s : -1;
-  if (onThrone === -1) hold[0] = hold[1] = 0;
-  else { hold[1 - onThrone] = 0; if (onThrone === next) hold[next]++; }
-  if (winner === null && hold[next] >= holdToWin(shrink)) { winner = next; reason = 'throne'; }
-
-  const ns = { cells, turn: next, ply: st.ply + 1, winner, reason, last: { ...m, fallen, collapsed, mover: p }, quiet, hold, shrink };
-  if (winner === null && shrink === MAX_SHRINK && quiet >= FINAL_DRAW) { ns.winner = -1; ns.reason = 'draw'; }
-  return ns;
-}
-
-/* ================= AI ================= */
-function evaluate(st, side) {
-  let s = 0; const cells = st.cells, k = st.shrink;
-  // Danger of sitting on the outer ring grows as the next collapse approaches.
-  const crumbleSoon = k < MAX_SHRINK ? Math.max(0, st.quiet - (CRUMBLE_EVERY - 8)) / 8 : 0;
-  for (let i = 0; i < 49; i++) {
-    const p = cells[i]; if (!p) continue;
-    const r = (i / 7) | 0, c = i % 7;
-    const edge = ring(i) - k;
-    const cd = Math.max(Math.abs(r - 3), Math.abs(c - 3));
-    let v;
-    if (p.t === T.CROWN) {
-      v = (3 - cd) * 0.6 + (edge === 0 ? -2 - 30 * crumbleSoon : edge === 1 ? -0.5 : 0);
-      if (i === CENTER) v += 0.8 + (k >= MAX_SHRINK ? 3 : 1.5) * st.hold[p.s];
-    } else {
-      v = VALUE[p.t] + (3 - cd) * 0.06 - (edge === 0 ? (0.3 + 0.7 * crumbleSoon) * VALUE[p.t] : 0);
-      v += 0.06 * (p.s === SUN ? 6 - r : r); // advance toward the enemy
+  function quiesce(P, alpha, beta, ply, qd) {
+    if (P.winner !== NONE) return P.winner === DRAW ? 0 : (P.winner === P.turn ? MATE - ply : ply - MATE);
+    nodes++;
+    const stand = evaluate(P);
+    if (qd >= 4 || ply >= MAXPLY) return stand;
+    if (stand >= beta) return stand;
+    if (stand > alpha) alpha = stand;
+    const ml = ML[ply], ms = MS[ply], side = P.turn;
+    const n = gen(P, side, ml);
+    let cnt = 0;
+    for (let i = 0; i < n; i++) {
+      const m = ml[i];
+      if (!(m & FALL)) continue;
+      const fc = (m >> 17) & 15;
+      if (SIDE_OF[fc] === side) continue;
+      ml[cnt] = m; ms[cnt++] = TYPE_OF[fc] === CROWN ? 9999 : VAL[TYPE_OF[fc]];
     }
-    s += p.s === side ? v : -v;
+    let best = stand;
+    for (let i = 0; i < cnt; i++) {
+      let bi = i; for (let j = i + 1; j < cnt; j++) if (ms[j] > ms[bi]) bi = j;
+      const m = ml[bi]; ml[bi] = ml[i]; ms[bi] = ms[i];
+      make(P, m);
+      const v = -quiesce(P, -beta, -alpha, ply + 1, qd + 1);
+      unmake(P);
+      if (v > best) { best = v; if (v > alpha) { alpha = v; if (v >= beta) break; } }
+    }
+    return best;
   }
-  // Pressure: pieces each side is currently able to shove off the board.
-  for (const sd of [side, 1 - side]) {
-    let thr = 0;
-    for (const m of genMoves(st, sd)) if (m.fall && m.fall.s !== sd) thr += m.fall.t === T.CROWN ? 2.5 : 0.25 * VALUE[m.fall.t];
-    s += (sd === side ? 0.6 : -0.9) * thr;
-  }
-  return s;
-}
-const WIN = 1000;
-let nodes = 0;
-function orderMoves(ms, side) {
-  for (const m of ms) {
-    let k = 0;
-    if (m.fall) k += m.fall.s !== side ? (m.fall.t === T.CROWN ? 1000 : 100 + VALUE[m.fall.t] * 10) : -50;
-    if (m.shove) k += 5;
-    if (m.to === CENTER) k += 20;
-    m._k = k;
-  }
-  ms.sort((a, b) => b._k - a._k);
-  return ms;
-}
-function quiesce(st, alpha, beta, qd) {
-  nodes++;
-  if (st.winner !== null) return st.winner === -1 ? 0 : (st.winner === st.turn ? WIN : -WIN);
-  const stand = evaluate(st, st.turn);
-  if (qd === 0) return stand;
-  if (stand >= beta) return stand;
-  if (stand > alpha) alpha = stand;
-  const ms = genMoves(st, st.turn).filter(m => m.fall && m.fall.s !== st.turn);
-  orderMoves(ms, st.turn);
-  for (const m of ms) {
-    const v = -quiesce(apply(st, m), -beta, -alpha, qd - 1);
-    if (v >= beta) return v;
-    if (v > alpha) alpha = v;
-  }
-  return alpha;
-}
-function negamax(st, depth, alpha, beta) {
-  nodes++;
-  if (st.winner !== null) return st.winner === -1 ? 0 : (st.winner === st.turn ? WIN + depth : -(WIN + depth));
-  if (depth === 0) return quiesce(st, alpha, beta, 3);
-  const ms = genMoves(st, st.turn);
-  if (!ms.length) return -(WIN + depth);
-  orderMoves(ms, st.turn);
-  let best = -Infinity;
-  for (const m of ms) {
-    const v = -negamax(apply(st, m), depth - 1, -beta, -alpha);
-    if (v > best) best = v;
-    if (v > alpha) alpha = v;
-    if (alpha >= beta) break;
-  }
-  return best;
-}
-const LEVELS = { easy: { depth: 1, noise: 1.2 }, normal: { depth: 3, noise: 0.25 }, hard: { depth: 5, noise: 0.05 } };
-function chooseMove(st, level) {
-  const { depth, noise } = LEVELS[level];
-  const ms = orderMoves(genMoves(st, st.turn), st.turn);
-  nodes = 0;
-  let best = null, bestV = -Infinity;
-  for (const m of ms) {
-    const v = -negamax(apply(st, m), depth - 1, -Infinity, Infinity) + Math.random() * noise;
-    if (v > bestV) { bestV = v; best = m; }
-  }
-  return best;
-}
+  function negamax(P, depth, alpha, beta, ply) {
+    if (P.winner !== NONE) return P.winner === DRAW ? 0 : (P.winner === P.turn ? MATE - ply : ply - MATE);
+    if (ply >= MAXPLY) return evaluate(P);
+    const check = inCheck(P);
+    if (depth <= 0) {
+      if (check && ply < rootDepth * 2 + 4) depth = 1;
+      else return quiesce(P, alpha, beta, ply, 0);
+    }
+    if ((++nodes & 1023) === 0 && ((nodeLimit && nodes >= nodeLimit) || (deadline && now() >= deadline))) stop = true;
+    if (stop) return 0;
 
-/* ================= UI ================= */
+    const hx = (P.h0 * 3 + P.h1) & 15;
+    const tk1 = P.k1 ^ ZQ1[P.quiet] ^ ZH1[hx] ^ ZB1[P.braced + 1], tk2 = P.k2 ^ ZQ2[P.quiet] ^ ZH2[hx] ^ ZB2[P.braced + 1];
+    const idx = tk1 & TT_MASK;
+    let ttm = -1;
+    if (ttKey[idx] === tk2 && ttInfo[idx]) {
+      ttm = ttMove[idx];
+      const info = ttInfo[idx];
+      if ((info >> 2) >= depth) {
+        let v = ttVal[idx];
+        if (v > MATE - 200) v -= ply; else if (v < 200 - MATE) v += ply;
+        const f = info & 3;
+        if (f === 1 || (f === 2 && v >= beta) || (f === 3 && v <= alpha)) return v;
+      }
+    }
+    const ml = ML[ply], ms = MS[ply], side = P.turn;
+    const n = gen(P, side, ml);
+    scoreMoves(P, ml, ms, n, ttm, ply);
+    let best = -INF, bestMove = -1, legal = 0;
+    const a0 = alpha;
+    for (let i = 0; i < n; i++) {
+      let bi = i; for (let j = i + 1; j < n; j++) if (ms[j] > ms[bi]) bi = j;
+      const m = ml[bi]; ml[bi] = ml[i]; ms[bi] = ms[i]; ml[i] = m;
+      make(P, m);
+      legal++;
+      let v;
+      if (legal === 1) v = -negamax(P, depth - 1, -beta, -alpha, ply + 1);
+      else {
+        const r = (depth >= 3 && legal > 5 && !check && !(m & FALL)) ? (legal > 14 ? 2 : 1) : 0;
+        v = -negamax(P, depth - 1 - r, -alpha - 1, -alpha, ply + 1);
+        if (v > alpha && (r || v < beta)) v = -negamax(P, depth - 1, -beta, -alpha, ply + 1);
+      }
+      unmake(P);
+      if (stop) return 0;
+      if (v > best) {
+        best = v; bestMove = m;
+        if (v > alpha) {
+          alpha = v;
+          if (v >= beta) {
+            if (!(m & FALL)) {
+              if (KILL[ply * 2] !== m) { KILL[ply * 2 + 1] = KILL[ply * 2]; KILL[ply * 2] = m; }
+              HIST[side * NSQ * NSQ + (m & 63) * NSQ + ((m >> 6) & 63)] += depth * depth;
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (!legal) return ply - MATE;                           // no legal move loses
+    let sv = best;
+    if (sv > MATE - 200) sv += ply; else if (sv < 200 - MATE) sv -= ply;
+    ttKey[idx] = tk2; ttVal[idx] = sv; ttMove[idx] = bestMove & 4095;
+    ttInfo[idx] = (Math.min(depth, 63) << 2) | (best >= beta ? 2 : best > a0 ? 1 : 3);
+    return best;
+  }
+
+  // opts: { depth, time (ms), nodes, margin (centi-units: pick at random among moves this close to the best), random() }
+  function think(P0, opts) {
+    const P = clone(P0);
+    sp = 0; CST.length = 0;
+    if (!ttKey) { ttKey = new Int32Array(TT_SIZE); ttVal = new Int16Array(TT_SIZE); ttMove = new Int16Array(TT_SIZE); ttInfo = new Uint8Array(TT_SIZE); }
+    else ttInfo.fill(0);
+    HIST.fill(0); KILL.fill(0);
+    nodes = 0; stop = false;
+    const t0 = now();
+    deadline = opts.time ? t0 + opts.time : 0; nodeLimit = opts.nodes || 0;
+    const margin = opts.margin || 0, rand = opts.random || Math.random, maxDepth = opts.depth || 32;
+    const tmp = new Int32Array(128), n = gen(P, P.turn, tmp), root = [];
+    for (let i = 0; i < n; i++) root.push({ m: tmp[i], v: 0 });
+    if (!root.length) return { move: -1, score: -MATE, depth: 0, nodes: 0, ms: 0 };
+    for (let i = root.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0, t = root[i]; root[i] = root[j]; root[j] = t; }
+    let done = null, depthDone = 0;
+    for (let depth = 1; depth <= maxDepth; depth++) {
+      rootDepth = depth;
+      let best = -INF;
+      for (const rm of root) {
+        make(P, rm.m);
+        // Full window above (best - margin), so that every move within the margin gets an exact score.
+        const lo = Math.max(-INF, best - margin - 1);
+        const v = -negamax(P, depth - 1, -INF, -lo, 1);
+        unmake(P);
+        if (stop) break;
+        rm.v = v; if (v > best) best = v;
+      }
+      if (stop) break;
+      root.sort((a, b) => b.v - a.v);
+      done = root.map(r => ({ m: r.m, v: r.v })); depthDone = depth;
+      if (root.length === 1 || Math.abs(root[0].v) > MATE - 200) break;   // forced, or a win/loss is already proven
+      if (deadline && now() - t0 > opts.time * 0.55) break;               // the next depth would not finish in time
+    }
+    if (!done) done = root;                                 // ran out of time inside depth 1
+    // With a forced win or loss on the board, play it straight: fastest win, longest defence.
+    const top = done[0].v, slack = Math.abs(top) > MATE - 200 ? 0 : margin, pool = done.filter(r => r.v >= top - slack);
+    const pick = pool[(rand() * pool.length) | 0];
+    return { move: pick.m, score: pick.v, best: top, depth: depthDone, nodes, ms: now() - t0 };
+  }
+
+  /* ---------- interface for the page ---------- */
+  function describe(P, m) {
+    const from = m & 63, to = (m >> 6) & 63, d = (m >> 12) & 7;
+    const o = { m, from, to, d, dr: DR[d], dc: DC[d], shove: !!(m & SHOVE), pushed: [], fallSq: -1, fallCode: 0 };
+    if (o.shove) {
+      let s = to;
+      while (s >= 0 && RING[s] >= P.shrink && P.b[s]) { o.pushed.push(s); s = STEP[d * NSQ + s]; }
+      if (m & FALL) { o.fallSq = o.pushed[o.pushed.length - 1]; o.fallCode = (m >> 17) & 15; }
+    }
+    return o;
+  }
+  // All legal moves for the side to move, as objects.
+  function legalMoves(P) {
+    const tmp = new Int32Array(128), n = gen(P, P.turn, tmp), out = [];
+    for (let i = 0; i < n; i++) out.push(describe(P, tmp[i]));
+    return out;
+  }
+  // Play a move on a copy. The copy's `last` describes what happened, for animation and the log.
+  function play(P0, m) {
+    const P = clone(P0), d = describe(P0, m);
+    sp = 0; CST.length = 0;
+    const moverId = P0.ids[d.from], moverCode = P0.b[d.from];
+    make(P, m);
+    const fs = U[10];
+    const fallen = fs >= 0 ? { sq: fs, code: U[11], id: U[12] } : null;
+    const collapsed = [];
+    for (let i = 0; i < CST.length; i += 3) collapsed.push({ sq: CST[i], code: CST[i + 1], id: CST[i + 2] });
+    P.last = { m, from: d.from, to: d.to, d: d.d, dr: d.dr, dc: d.dc, shove: d.shove, pushed: d.pushed.length, moverId, moverCode, fallen, collapsed: P.shrink !== P0.shrink ? collapsed : null };
+    sp = 0; CST.length = 0;
+    if (P.winner === NONE && !gen(P, P.turn, new Int32Array(128))) { P.winner = 1 - P.turn; P.reason = R.STUCK; }
+    return P;
+  }
+  // Squares of `side`'s pieces that the other side could shove off with its next move.
+  function dangers(P, side) {
+    const out = [];
+    for (let i = 0; i < NSQ; i++) {
+      const c = P.b[i];
+      if (c && SIDE_OF[c] === side && RING[i] === P.shrink && fallThreat(P, i, 1 - side)) out.push(i);
+    }
+    return out;
+  }
+  // If a Crown is on the wakened Throne: whose it is, and how many more enemy turns it must survive there.
+  function throne(P) {
+    const cc = P.b[CENTER];
+    if (!cc || TYPE_OF[cc] !== CROWN || P.shrink < RULES.throneFrom) return null;
+    const owner = SIDE_OF[cc];
+    return { owner, left: RULES.hold - (owner === SUN ? P.h0 : P.h1) };
+  }
+
+  return {
+    NSQ, CENTER, NONE, DRAW, SUN, MOON, CROWN, RAM, RIDER, LEAPER, SCOUT, NAME, WEIGHT, RULES, R, MATE,
+    ROW, COL, RING, DR, DC, SIDE_OF, TYPE_OF, codeOf, SHOVE, FALL,
+    initial, clone, rehash, gen, make, unmake, fallThreat, inCheck, evaluate, think,
+    legalMoves, play, dangers, throne, describe, crownSq,
+  };
+}
+</script>
+<script>
+(() => {
+'use strict';
+const E = BrinkEngine();
+const { NONE, DRAW, SUN, MOON, CENTER, NAME, WEIGHT, SIDE_OF, TYPE_OF, RING, RULES, R } = E;
+const SIDE = ['Sun', 'Moon'];
 const $ = id => document.getElementById(id);
-const tilesEl = $('tiles'), piecesEl = $('pieces');
-let state, history = [], selected = null, legal = [], busy = false, aiTimer = null;
-const els = new Map();
-const INITIAL = initialState();
-const ALLPIECES = INITIAL.cells.filter(Boolean);
+const tilesEl = $('tiles'), piecesEl = $('pieces'), boardEl = $('board');
+// How the computer thinks at each level: search depth or time, and how far from its best move it may stray.
+const LEVELS = { easy: { depth: 1, margin: 260 }, normal: { depth: 2, margin: 60 }, hard: { depth: 4, margin: 20 }, expert: { time: 1200, margin: 5 } };
+const LEVEL_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert' };
+const START = E.initial();
 
-function icon(t, s) {
-  const pip = WEIGHT[t];
-  let glyph = '';
-  switch (t) {
-    case T.CROWN: glyph = '<path class="inkf" d="M11 26 L12.5 14 L17 19 L20 11 L23 19 L27.5 14 L29 26 Z"/>'; break;
-    case T.RAM: glyph = '<rect class="ink" x="12.5" y="12" width="15" height="15" rx="2" stroke-width="3.2"/><path class="ink" d="M20 15.5v8M16 19.5h8" stroke-width="2.4"/>'; break;
-    case T.RIDER: glyph = '<path class="ink" d="M13 12.5 L27 26.5 M27 12.5 L13 26.5" stroke-width="3.4" stroke-linecap="round"/>'; break;
-    case T.LEAPER: glyph = '<path class="ink" d="M11.5 25 Q20 6 28.5 25" stroke-width="3" stroke-linecap="round"/><circle class="inkf" cx="28.5" cy="25" r="2.6"/>'; break;
-    case T.SCOUT: glyph = '<circle class="inkf" cx="20" cy="19" r="5"/>'; break;
-  }
-  let pips = '';
-  for (let k = 0; k < pip; k++) pips += `<circle class="inkf" cx="${20 + (k - (pip - 1) / 2) * 5}" cy="32" r="1.7"/>`;
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="body" cx="20" cy="20" r="17" stroke-width="2.5"/>${glyph}${pips}</svg>`;
+/* ================= state ================= */
+let P = START, hist = [], moves = [], logLines = [];
+let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let mode = 'ai-sun', level = 'normal', sound = true, danger = true, record = {};
+let flip = false, tiles = [], cursor = 45, nudged = [];
+const pieceEls = new Map();
+
+const KEY = 'brink.v2';
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
-const iconFor = (t, s) => `<span class="piece ${s === SUN ? 'sun' : 'moon'}" style="position:static;display:inline-block;width:auto;height:auto;padding:0">${icon(t, s)}</span>`;
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+}
 
-function humanSide() { const m = $('mode').value; return m === 'ai-sun' ? SUN : m === 'ai-moon' ? MOON : null; }
-function isHumanTurn() { return $('mode').value === 'pvp' || state.turn === humanSide(); }
-function flipped() { return humanSide() === MOON; }
-function view(r, c) { return flipped() ? [6 - r, 6 - c] : [r, c]; }
-const sq = i => 'abcdefg'[i % 7] + (7 - ((i / 7) | 0));
+const humanSide = () => mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
+const isHumanTurn = () => mode === 'pvp' || P.turn === humanSide();
+const over = () => P.winner !== NONE;
+const sqn = sq => 'abcdefg'[sq % 7] + (7 - ((sq / 7) | 0));
+const view = sq => flip ? 48 - sq : sq;
+const pieceName = code => `${SIDE[SIDE_OF[code]]} ${NAME[TYPE_OF[code]]}`;
+// "Your" / "The computer's" against the computer, "Sun's" / "Moon's" with two players.
+const poss = s => humanSide() === null ? `${SIDE[s]}'s` : (s === humanSide() ? 'Your' : "The computer's");
+
+/* ================= the computer player (background thread, with a fallback) ================= */
+const ai = (() => {
+  let worker = null, seq = 0, pending = null;
+  function spawn() {
+    try {
+      const src = 'const E=(' + BrinkEngine.toString() + ')();onmessage=e=>{postMessage({id:e.data.id,r:E.think(e.data.P,e.data.o)});};';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = e => { if (pending && e.data.id === pending.id) { const p = pending; pending = null; p.resolve(e.data.r); } };
+      w.onerror = () => { worker = false; if (pending) inline(pending); };
+      return w;
+    } catch (err) { return false; }
+  }
+  // No worker available (some embedded previews block them): think on the page itself, more briefly.
+  function inline(p) {
+    setTimeout(() => {
+      if (pending !== p) return;
+      pending = null;
+      const o = Object.assign({}, p.o); if (o.time) o.time = Math.min(o.time, 450);
+      p.resolve(E.think(p.P, o));
+    }, 40);
+  }
+  return {
+    think(pos, o) {
+      this.cancel();
+      return new Promise(resolve => {
+        const p = pending = { id: ++seq, P: pos, o, resolve };
+        if (worker === null) worker = spawn();
+        if (worker) { try { worker.postMessage({ id: p.id, P: pos, o }); } catch (err) { worker = false; inline(p); } }
+        else inline(p);
+      });
+    },
+    cancel() {
+      if (!pending) return;
+      pending = null;
+      if (worker) { worker.terminate(); worker = null; }
+    },
+  };
+})();
+
+/* ================= sound ================= */
+const sfx = (() => {
+  let ctx = null;
+  function ac() {
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(type, f0, f1, dur, vol, delay) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol, cutoff, delay) {
+    const a = ac(); if (!a) return;
+    const t = a.currentTime + (delay || 0), len = Math.ceil(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
+  }
+  return {
+    move() { tone('sine', 300, 190, 0.07, 0.07); },
+    shove() { tone('triangle', 160, 70, 0.16, 0.16); noise(0.09, 0.05, 900); },
+    fall() { tone('sine', 560, 70, 0.5, 0.08, 0.14); },
+    collapse() { noise(1.1, 0.22, 240); tone('sawtooth', 70, 34, 0.9, 0.05); },
+    wake() { tone('sine', 523, 523, 0.6, 0.06, 0.7); tone('sine', 784, 784, 0.8, 0.05, 0.85); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.08, 0.5 + i * 0.12)); },
+    lose() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.3, 0.08, 0.5 + i * 0.17)); },
+    draw() { tone('triangle', 392, 392, 0.3, 0.07, 0.5); tone('triangle', 392, 392, 0.3, 0.07, 0.8); },
+  };
+})();
+function play(name) { if (sound) { try { sfx[name](); } catch (e) { /* audio is optional */ } } }
+
+/* ================= drawing ================= */
+function glyph(t) {
+  switch (t) {
+    case E.CROWN: return '<path class="inkf" d="M11 26 L12.5 14 L17 19 L20 11 L23 19 L27.5 14 L29 26 Z"/>';
+    case E.RAM: return '<rect class="ink" x="12.5" y="12" width="15" height="15" rx="2" stroke-width="3.2"/><path class="ink" d="M20 15.5v8M16 19.5h8" stroke-width="2.4"/>';
+    case E.RIDER: return '<path class="ink" d="M13 12.5 L27 26.5 M27 12.5 L13 26.5" stroke-width="3.4" stroke-linecap="round"/>';
+    case E.LEAPER: return '<path class="ink" d="M11.5 25 Q20 6 28.5 25" stroke-width="3" stroke-linecap="round"/><circle class="inkf" cx="28.5" cy="25" r="2.6"/>';
+    default: return '<circle class="inkf" cx="20" cy="19" r="5"/>';
+  }
+}
+function icon(t) {
+  const n = WEIGHT[t];
+  let pips = '';
+  for (let k = 0; k < n; k++) pips += `<circle class="inkf" cx="${20 + (k - (n - 1) / 2) * 5}" cy="32" r="1.7"/>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="alarm" cx="20" cy="20" r="19.3"/><circle class="body" cx="20" cy="20" r="17" stroke-width="2.5"/>${glyph(t)}${pips}<circle class="brace" cx="20" cy="20" r="19.3"/></svg>`;
+}
 
 function buildTiles() {
-  tilesEl.innerHTML = '';
-  for (let vr = 0; vr < 7; vr++) for (let vc = 0; vc < 7; vc++) {
-    const [r, c] = view(vr, vc); const i = r * 7 + c;
-    const b = document.createElement('button');
-    b.className = 'tile' + (i === CENTER ? ' throne' : '');
-    b.dataset.i = i;
-    b.setAttribute('aria-label', sq(i));
-    if (vr === 6) b.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcdefg'[c]}</span>`);
-    if (vc === 0) b.insertAdjacentHTML('beforeend', `<span class="coord r">${7 - r}</span>`);
-    b.addEventListener('click', () => onCell(i));
-    tilesEl.appendChild(b);
+  tilesEl.textContent = ''; tiles = [];
+  for (let v = 0; v < 49; v++) {
+    const sq = view(v), t = document.createElement('button');
+    t.type = 'button'; t.className = 'tile' + (sq === CENTER ? ' throne' : ''); t.dataset.sq = sq;
+    t.style.setProperty('--d', (Math.random() * 0.35).toFixed(2) + 's');
+    t.style.setProperty('--tilt', Math.round(Math.random() * 28 - 14) + 'deg');
+    tilesEl.appendChild(t); tiles.push(t);
   }
+  // Seven column letters, then seven row numbers, in view order.
+  let html = '';
+  for (let i = 0; i < 7; i++) html += `<span>${'abcdefg'[flip ? 6 - i : i]}</span>`;
+  for (let i = 0; i < 7; i++) html += `<span>${flip ? i + 1 : 7 - i}</span>`;
+  $('coords').innerHTML = html;
+}
+
+function dangerSet() {
+  if (!danger || over() || !isHumanTurn()) return new Set();
+  return new Set(E.dangers(P, P.turn));
+}
+
+function renderTiles() {
+  const k = P.shrink, last = P.last, done = over();
+  const targets = new Map(legal.map(m => [m.to, m]));
+  const shaky = !done && k < RULES.maxShrink && P.quiet >= RULES.crumbleEvery - 4;
+  if (RING[cursor] < k) cursor = CENTER;
+  for (let v = 0; v < 49; v++) {
+    const t = tiles[v], sq = +t.dataset.sq, e = RING[sq] - k, c = t.classList;
+    c.toggle('gone', e < 0); t.disabled = e < 0;
+    c.toggle('edge', e === 0 && sq !== CENTER);
+    c.toggle('shaky', shaky && e === 0);
+    c.toggle('sel', sq === sel);
+    c.toggle('last', !!last && (sq === last.from || sq === last.to));
+    c.toggle('hint-from', !!hint && hint.from === sq);
+    c.toggle('hint-to', !!hint && hint.to === sq);
+    t.tabIndex = sq === cursor ? 0 : -1;
+    const old = t.querySelector('.mark'); if (old) old.remove();
+    const m = targets.get(sq);
+    if (m) {
+      const mk = document.createElement('span');
+      mk.className = 'mark ' + (m.shove ? 'shove' + (m.fallSq >= 0 ? ' drop' : '') : 'move');
+      if (m.shove) {
+        const f = flip ? -1 : 1, ax = m.dc * f, ay = m.dr * f;
+        mk.innerHTML = `<svg viewBox="0 0 10 10" style="--ax:${ax};--ay:${ay};--rot:${Math.round(Math.atan2(ay, ax) * 180 / Math.PI)}deg"><path d="M1 2 L9 5 L1 8 Z"/></svg>`;
+      }
+      t.appendChild(mk);
+    }
+    const code = P.b[sq];
+    let label = sqn(sq);
+    if (sq === CENTER) label += k >= RULES.throneFrom ? ', the Throne' : ', the Throne, asleep';
+    if (e < 0) label += ', crumbled away';
+    if (code) label += ', ' + pieceName(code) + (sq === P.braced ? ', braced' : '');
+    if (m) label += m.shove ? (m.fallSq >= 0 ? `. Shove here: ${pieceName(m.fallCode)} falls` : '. Shove here') : '. Move here';
+    t.setAttribute('aria-label', label);
+  }
+  tiles[view(CENTER)].classList.toggle('dormant', k < RULES.throneFrom);
+  // Labels sit just outside the bottom and left edges of the board that is left.
+  const labels = $('coords').children, pct = x => (x * 100 / 7).toFixed(2) + '%';
+  for (let i = 0; i < 7; i++) {
+    const inside = i >= k && i <= 6 - k, f = labels[i], r = labels[7 + i];
+    f.classList.toggle('off', !inside); r.classList.toggle('off', !inside);
+    f.style.left = pct(i + 0.5); f.style.top = `calc(${pct(7 - k)} + 9px)`;
+    r.style.top = pct(i + 0.5); r.style.left = `calc(${pct(k)} - 9px)`;
+  }
+}
+
+function renderPieces() {
+  const seen = new Set(), dang = dangerSet(), last = P.last;
+  const victor = P.winner === SUN || P.winner === MOON ? E.codeOf(P.winner, E.CROWN) : -1;   // the winner's Crown glows
+  for (let sq = 0; sq < 49; sq++) {
+    const id = P.ids[sq]; if (id < 0) continue;
+    const code = P.b[sq], v = view(sq);
+    seen.add(id);
+    let el = pieceEls.get(id);
+    if (!el) { el = document.createElement('div'); el.innerHTML = icon(TYPE_OF[code]); piecesEl.appendChild(el); pieceEls.set(id, el); }
+    el.style.setProperty('--r', (v / 7) | 0); el.style.setProperty('--c', v % 7);
+    el.className = 'piece ' + (SIDE_OF[code] ? 'moon' : 'sun') + (sq === sel ? ' lift' : '') + (sq === P.braced && !over() ? ' braced' : '')
+      + (dang.has(sq) ? ' danger' : '') + (code === victor ? ' victor' : '');
+  }
+  for (const [id, el] of pieceEls) {
+    if (seen.has(id)) continue;
+    pieceEls.delete(id);
+    if (last && last.fallen && last.fallen.id === id) {
+      // Slide past the edge, then tumble away.
+      const v = view(last.fallen.sq), f = flip ? -1 : 1;
+      el.style.setProperty('--r', ((v / 7) | 0) + last.dr * f); el.style.setProperty('--c', v % 7 + last.dc * f);
+      el.classList.add('falling'); setTimeout(() => el.remove(), 900);
+    } else if (last && last.collapsed && last.collapsed.some(x => x.id === id)) {
+      el.style.setProperty('--d', (Math.random() * 0.3).toFixed(2) + 's');
+      el.classList.add('crumbling'); setTimeout(() => el.remove(), 1200);
+    } else el.remove();
+  }
+}
+
+function resultText() {
+  const hs = humanSide(), w = P.winner;
+  if (w === DRAW) return ['Draw', P.reason === R.BOTH ? 'Both Crowns fell when the edge crumbled.' : 'Twenty moves each on the final board with nothing falling.'];
+  const l = 1 - w;
+  const head = hs === null ? `${SIDE[w]} wins` : (w === hs ? 'You win!' : 'The computer wins');
+  let why;
+  if (P.reason === R.CROWN) why = `${poss(l)} Crown was shoved off the board.`;
+  else if (P.reason === R.THRONE) why = `${poss(w)} Crown held the Throne.`;
+  else if (P.reason === R.CRUMBLE) why = `${poss(l)} Crown was on the edge when it crumbled.`;
+  else why = `${hs === null ? SIDE[l] + ' has' : (l === hs ? 'You have' : 'The computer has')} no legal move.`;
+  return [head, why];
+}
+
+// The line under the turn indicator: the most urgent thing the player should know. Returns [text, isAlert].
+function advice() {
+  const hs = humanSide(), me = P.turn, mine = isHumanTurn(), k = P.shrink;
+  const turns = n => n === 1 ? 'this turn' : `within ${n} turns`;
+  const th = E.throne(P);
+  if (th) {
+    // th.left counts the turns the other side still has to knock the Crown off.
+    const n = th.left, plural = n > 1 ? 's' : '';
+    if (hs === null) return [`${SIDE[th.owner]}'s Crown holds the Throne. ${SIDE[1 - th.owner]} must knock it off ${turns(n)} or lose.`, th.owner !== me];
+    if (th.owner === hs) return [mine ? `Your Crown holds the Throne. Survive ${n} more enemy turn${plural} to win.` : `Your Crown holds the Throne. The computer must knock it off ${turns(n)}.`, false];
+    return [mine ? `The computer's Crown holds the Throne. Knock it off ${turns(n)} or you lose.` : `The computer's Crown holds the Throne. You will have ${n} turn${plural} to knock it off.`, true];
+  }
+  if (mine) {
+    const crown = E.crownSq(P, me);
+    if (danger && crown >= 0 && RING[crown] === k) {
+      if (k < RULES.maxShrink && RULES.crumbleEvery - P.quiet <= 4) return [`The edge is about to crumble under ${hs === null ? SIDE[me] + "'s" : 'your'} Crown. Step inward.`, true];
+      if (E.fallThreat(P, crown, 1 - me)) return [`${poss(me)} Crown can be shoved off the edge next turn.`, true];
+    }
+    if (hint) return [`Hint: ${NAME[TYPE_OF[P.b[hint.from]]]} from ${sqn(hint.from)} to ${sqn(hint.to)}${hint.shove ? ', a shove' : ''}.`, false];
+    if (danger && k < RULES.maxShrink) {
+      // Falling behind on getting pieces off the ring that is about to go?
+      const left = RULES.crumbleEvery - P.quiet, myMoves = (left + 1) >> 1;
+      let n = 0;
+      for (let i = 0; i < 49; i++) if (P.b[i] && SIDE_OF[P.b[i]] === me && RING[i] === k) n++;
+      if (n && (n >= myMoves - 1 || left <= 8)) {
+        return [`${n} of ${hs === null ? SIDE[me] + "'s" : 'your'} pieces ${n === 1 ? 'is' : 'are'} still on the outer ring, which crumbles in ${left} turn${left === 1 ? '' : 's'}.`, n >= myMoves];
+      }
+    }
+    if (sel >= 0 && !legal.length) return ['That piece has no legal move right now.', false];
+    if (P.braced >= 0) return ['The piece with the dashed ring has just shoved, so it is braced: it cannot be shoved this turn.', false];
+    if (k < RULES.throneFrom && P.b[CENTER] && TYPE_OF[P.b[CENTER]] === E.CROWN) return ['The Throne is asleep. It wakes when the edge first crumbles.', false];
+    if (P.ply < 2) return ['Pick a piece to see where it can go. Get your pieces off the outer ring before it crumbles.', false];
+  }
+  return ['', false];
+}
+
+function renderStatus() {
+  const done = over(), hs = humanSide(), mine = isHumanTurn(), k = P.shrink;
+  let head, sub, alert = false;
+  if (done) {
+    [head, sub] = resultText();
+    $('turnDot').className = 'dot ' + (P.winner === MOON ? 'moon' : 'sun');
+    $('turnDot').hidden = P.winner === DRAW;
+  } else {
+    $('turnDot').hidden = false;
+    $('turnDot').className = 'dot ' + (P.turn === SUN ? 'sun' : 'moon');
+    head = hs === null ? `${SIDE[P.turn]} to move` : (mine ? `Your move (${SIDE[hs]})` : 'Computer is thinking');
+    [sub, alert] = advice();
+  }
+  $('status').textContent = head;
+  $('thinking').hidden = done || mine;
+  $('sub').textContent = sub; $('sub').classList.toggle('alert', alert && !done);
+
+  const chips = $('stages').children;
+  for (let i = 0; i < 3; i++) { chips[i].classList.toggle('on', i === k); chips[i].classList.toggle('past', i < k); }
+  const awake = k >= RULES.throneFrom;
+  $('throneChip').textContent = awake ? 'Throne awake' : 'Throne asleep';
+  $('throneChip').classList.toggle('awake', awake);
+
+  const meter = $('meter');
+  meter.hidden = done;
+  if (!done) {
+    const crumbling = k < RULES.maxShrink, limit = crumbling ? RULES.crumbleEvery : RULES.finalDraw, left = limit - P.quiet;
+    $('meterText').textContent = crumbling
+      ? (left === 1 ? 'Edge crumbles after this turn' : `Edge crumbles in ${left} turns`)
+      : `Draw in ${left} turn${left === 1 ? '' : 's'} unless a piece falls`;
+    $('meterBar').style.width = (100 * P.quiet / limit) + '%';
+    meter.classList.toggle('warn', crumbling && left <= 4);
+  }
+
+  const here = new Set(); for (let i = 0; i < 49; i++) if (P.ids[i] >= 0) here.add(P.ids[i]);
+  for (const [side, tray] of [[SUN, $('trayS')], [MOON, $('trayM')]]) {
+    let html = '', names = [];
+    for (let i = 0; i < 49; i++) {
+      const code = START.b[i];
+      if (code && SIDE_OF[code] === side && !here.has(START.ids[i])) { html += `<span class="${side ? 'moon' : 'sun'}">${icon(TYPE_OF[code])}</span>`; names.push(NAME[TYPE_OF[code]]); }
+    }
+    tray.innerHTML = html || '<span>nothing</span>';
+    tray.setAttribute('aria-label', names.join(', ') || 'nothing');
+  }
+
+  $('again').hidden = !done;
+  $('statusCard').classList.toggle('over', done);
+}
+
+function renderControls() {
+  $('undoBtn').disabled = !hist.length;
+  $('hintBtn').disabled = over() || busy || !isHumanTurn();
+  $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
+  $('soundBtn').title = sound ? 'Sound is on' : 'Sound is off';
+  $('level').disabled = mode === 'pvp';
+  const r = record[level];
+  $('record').textContent = (mode !== 'pvp' && r && (r.w || r.l || r.d))
+    ? `Against ${LEVEL_NAME[level]}: ${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ''}.` : '';
+}
+
+function renderLog() {
+  const ol = $('log'); ol.textContent = '';
+  for (const l of logLines) { const li = document.createElement('li'); li.textContent = l.text; if (l.loud) li.className = 'fall'; ol.appendChild(li); }
+  ol.scrollTop = ol.scrollHeight;
 }
 
 function render() {
-  const last = state.last;
-  for (const b of tilesEl.children) {
-    const i = +b.dataset.i;
-    const rg = ring(i) - state.shrink;
-    b.classList.toggle('gone', rg < 0);
-    b.classList.toggle('edge', rg === 0 && i !== CENTER);
-    b.classList.toggle('shaky', rg === 0 && i !== CENTER && state.winner === null && state.shrink < MAX_SHRINK && state.quiet >= CRUMBLE_EVERY - 4);
-    b.disabled = rg < 0;
-    b.classList.toggle('sel', i === selected);
-    b.classList.toggle('last', !!last && (i === last.from || i === last.to));
-    b.querySelector('.mark')?.remove();
-    const m = selected !== null && legal.find(m => m.from === selected && m.to === i);
-    if (m) {
-      const mk = document.createElement('span');
-      mk.className = 'mark ' + (m.shove ? 'shove' + (m.fall ? ' drop' : '') : 'move');
-      if (m.shove) {
-        const f = flipped() ? -1 : 1;
-        const ang = Math.atan2(m.dr * f, m.dc * f) * 180 / Math.PI;
-        mk.innerHTML = `<span class="arr" style="--rot:${ang}deg">➜</span>`;
-      }
-      b.appendChild(mk);
-    }
-    const p = state.cells[i];
-    b.setAttribute('aria-label', sq(i) + (p ? `, ${SIDE[p.s]} ${NAME[p.t]}` : '') + (m ? (m.shove ? ', shove here' : ', move here') : ''));
-  }
-  // pieces
-  const present = new Set();
-  state.cells.forEach((p, i) => {
-    if (!p) return;
-    present.add(p.id);
-    let el = els.get(p.id);
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'piece ' + (p.s === SUN ? 'sun' : 'moon');
-      el.innerHTML = icon(p.t, p.s);
-      piecesEl.appendChild(el); els.set(p.id, el);
-    }
-    el.classList.remove('falling');
-    const [vr, vc] = view((i / 7) | 0, i % 7);
-    el.style.left = (vc * 100 / 7) + '%'; el.style.top = (vr * 100 / 7) + '%';
-    el.classList.toggle('lift', i === selected);
-  });
-  for (const [id, el] of els) {
-    if (present.has(id)) continue;
-    els.delete(id);
-    if (last && last.fallen && last.fallen.piece.id === id) {
-      const [vr, vc] = view(last.fallen.r + last.dr, last.fallen.c + last.dc);
-      requestAnimationFrame(() => {
-        el.style.left = (vc * 100 / 7) + '%'; el.style.top = (vr * 100 / 7) + '%';
-        el.classList.add('falling');
-      });
-      setTimeout(() => el.remove(), 800);
-    } else if (last && last.collapsed && last.collapsed.some(f => f.piece.id === id)) {
-      requestAnimationFrame(() => el.classList.add('crumbling'));
-      setTimeout(() => el.remove(), 1000);
-    } else el.remove();
-  }
-  // trays
-  const onBoard = new Set(state.cells.filter(Boolean).map(p => p.id));
-  for (const [side, tray] of [[SUN, $('trayS')], [MOON, $('trayM')]]) {
-    tray.innerHTML = ALLPIECES.filter(p => p.s === side && !onBoard.has(p.id)).map(p => iconFor(p.t, p.s)).join('') || '<span>none</span>';
-  }
-  // status
-  $('turnDot').className = 'dot ' + (state.turn === SUN ? 'sun' : 'moon');
-  const banner = $('banner');
-  if (state.winner !== null) {
-    let head, why;
-    if (state.winner === -1) { head = 'Draw'; why = state.reason === 'bothcrowns' ? 'Both Crowns fell when the edge crumbled.' : '20 moves each on the final board with no piece falling.'; }
-    else {
-      const w = SIDE[state.winner], l = SIDE[1 - state.winner];
-      head = `${w} wins`;
-      why = state.reason === 'crown' ? `${l}'s Crown was shoved off the board.` :
-            state.reason === 'throne' ? `${w}'s Crown held the Throne.` :
-            state.reason === 'crumble' ? `${l}'s Crown was standing on the edge when it crumbled.` : `${l} has no legal moves.`;
-    }
-    $('status').textContent = head; $('sub').textContent = why;
-    $('bannerText').innerHTML = `${head}<small>${why}</small>`;
-    banner.classList.add('show');
-    $('turnDot').className = 'dot ' + (state.winner === MOON ? 'moon' : 'sun');
-  } else {
-    banner.classList.remove('show');
-    const hs = humanSide();
-    $('status').textContent = `${SIDE[state.turn]} to move`;
-    let sub = busy ? 'Computer is thinking…' : (hs === null ? '' : (state.turn === hs ? 'Your move.' : ''));
-    const crown = state.cells[CENTER];
-    if (crown && crown.t === T.CROWN) {
-      const left = holdToWin(state.shrink) - state.hold[crown.s];
-      sub = crown.s !== state.turn
-        ? `${SIDE[crown.s]}'s Crown is on the Throne. ${left === 1 ? 'Knock it off this turn or lose!' : `You have ${left} turns to knock it off.`}`
-        : `Your Crown holds the Throne. ${left} more enemy turn${left > 1 ? 's' : ''} to survive.`;
-    }
-    $('sub').textContent = sub;
-  }
-  // crumble countdown
-  const cr = $('crumble');
-  if (state.winner !== null) cr.style.visibility = 'hidden';
-  else {
-    cr.style.visibility = '';
-    const crumbling = state.shrink < MAX_SHRINK, limit = crumbling ? CRUMBLE_EVERY : FINAL_DRAW;
-    const left = limit - state.quiet;
-    $('crumbleText').textContent = crumbling
-      ? (left === 1 ? 'Edge crumbles after this turn!' : `Edge crumbles in ${left} turns`)
-      : `Final board: draw in ${left} turns without a fall`;
-    $('crumbleBar').style.width = (100 * state.quiet / limit) + '%';
-    cr.classList.toggle('warn', crumbling && left <= 4);
-  }
-  $('undoBtn').disabled = busy || !history.length;
+  clearNudge();
+  renderTiles(); renderPieces(); renderStatus(); renderControls();
 }
 
-function logMove(st, m, ns) {
-  const p = st.cells[m.from]; const li = document.createElement('li');
-  let txt = `${SIDE[p.s][0]} ${NAME[p.t]} ${sq(m.from)}→${sq(m.to)}`;
-  if (m.shove) txt += ` shoves ${m.n}`;
-  if (m.fall) { txt += `, ${SIDE[m.fall.s]} ${NAME[m.fall.t]} falls`; li.className = 'fall'; }
-  const col = ns.last.collapsed;
-  if (col) { txt += `. The edge crumbles${col.length ? ': ' + col.map(f => SIDE[f.piece.s][0] + ' ' + NAME[f.piece.t]).join(', ') + ' fall' : ''}`; li.className = 'fall'; }
-  li.textContent = txt;
-  $('log').appendChild(li); $('log').scrollTop = 1e9;
+/* ================= shove preview ================= */
+function clearNudge() {
+  for (const el of nudged) { el.classList.remove('nudge', 'doomed'); el.style.removeProperty('--nx'); el.style.removeProperty('--ny'); }
+  nudged = [];
+}
+function showNudge(sq) {
+  clearNudge();
+  const m = legal.find(x => x.to === sq);
+  if (!m || !m.shove) return;
+  const f = flip ? -1 : 1;
+  for (const s of m.pushed) {
+    const el = pieceEls.get(P.ids[s]); if (!el) continue;
+    el.classList.add('nudge'); if (s === m.fallSq) el.classList.add('doomed');
+    el.style.setProperty('--nx', m.dc * f * 0.17); el.style.setProperty('--ny', m.dr * f * 0.17);
+    nudged.push(el);
+  }
 }
 
-function play(m) {
-  history.push(state);
-  const prev = state;
-  state = apply(state, m);
-  logMove(prev, m, state);
-  selected = null; legal = [];
-  if (state.winner === null && genMoves(state, state.turn).length === 0) { state.winner = 1 - state.turn; state.reason = 'stuck'; }
-  render();
-  maybeAI();
+/* ================= game flow ================= */
+function describeMove(P0, Q) {
+  const L = Q.last;
+  let text = `${pieceName(L.moverCode)} ${sqn(L.from)}–${sqn(L.to)}`;
+  if (L.fallen) text += `, shoves ${pieceName(L.fallen.code)} off`;
+  else if (L.shove) text += `, shoves ${L.pushed}`;
+  if (L.collapsed) {
+    text += '. The edge crumbles';
+    if (L.collapsed.length) text += ': ' + L.collapsed.map(x => pieceName(x.code)).join(', ') + (L.collapsed.length > 1 ? ' fall' : ' falls');
+    if (Q.shrink === RULES.throneFrom) text += '. The Throne wakes';
+  }
+  return { text, loud: !!(L.fallen || L.collapsed) };
 }
+
+function commit(m) {
+  const P0 = P, Q = E.play(P, m), L = Q.last;
+  hist.push(P0); moves.push(m);
+  P = Q; sel = -1; legal = []; hint = null;
+  const line = describeMove(P0, Q);
+  logLines.push(line); renderLog();
+  if (L.collapsed) {
+    play('collapse');
+    boardEl.classList.remove('quake'); void boardEl.offsetWidth; boardEl.classList.add('quake');
+    if (Q.shrink === RULES.throneFrom) {
+      play('wake');
+      const t = tiles[view(CENTER)]; t.classList.add('waking'); setTimeout(() => t.classList.remove('waking'), 3000);
+    }
+  } else if (L.fallen) { play('shove'); play('fall'); }
+  else play(L.shove ? 'shove' : 'move');
+  render(); save();
+  let said = line.text + '.';
+  if (over()) { said += ' ' + resultText().join(' '); finish(); } else maybeAI();
+  $('live').textContent = said;
+}
+
+function finish() {
+  const hs = humanSide();
+  if (hs === null) { play('win'); return; }
+  play(P.winner === DRAW ? 'draw' : P.winner === hs ? 'win' : 'lose');
+  if (!counted) {
+    counted = true;
+    const r = record[level] || (record[level] = { w: 0, l: 0, d: 0 });
+    if (P.winner === DRAW) r.d++; else if (P.winner === hs) r.w++; else r.l++;
+    save(); renderControls();
+  }
+}
+
+function cancelAI() { ai.cancel(); clearTimeout(aiTimer); busy = false; }
 
 function maybeAI() {
-  if (state.winner !== null || isHumanTurn()) return;
-  busy = true; render();
-  aiTimer = setTimeout(() => {
-    const m = chooseMove(state, $('level').value);
-    busy = false; aiTimer = null;
-    if (m) play(m);
-  }, 380);
+  if (over() || isHumanTurn()) { busy = false; return; }
+  busy = true; renderStatus(); renderControls();
+  const P0 = P, t0 = performance.now();
+  ai.think(P, LEVELS[level]).then(r => {
+    if (P !== P0 || !busy) return;
+    // Leave a beat so the player can follow their own move before the reply lands.
+    aiTimer = setTimeout(() => { if (P !== P0) return; busy = false; commit(r.move); }, Math.max(0, 600 - (performance.now() - t0)));
+  });
 }
 
-function onCell(i) {
-  if (busy || state.winner !== null || !isHumanTurn()) return;
-  if (selected !== null) {
-    const m = legal.find(m => m.from === selected && m.to === i);
-    if (m) { play(m); return; }
-  }
-  const p = state.cells[i];
-  if (p && p.s === state.turn && i !== selected) {
-    selected = i; legal = genMoves(state, state.turn).filter(m => m.from === i);
-  } else { selected = null; legal = []; }
+function select(sq) {
+  sel = sq; hint = null;
+  legal = sq < 0 ? [] : E.legalMoves(P).filter(m => m.from === sq);
   render();
+}
+
+function onTile(sq) {
+  if (busy || over() || !isHumanTurn()) return;
+  if (sel >= 0) {
+    const m = legal.find(x => x.to === sq);
+    if (m) { commit(m.m); return; }
+  }
+  const code = P.b[sq];
+  select(code && SIDE_OF[code] === P.turn && sq !== sel ? sq : -1);
 }
 
 function newGame() {
-  clearTimeout(aiTimer); busy = false;
-  state = initialState(); history = []; selected = null; legal = [];
-  for (const el of els.values()) el.remove(); els.clear();
-  $('log').innerHTML = '';
-  buildTiles(); render(); maybeAI();
+  cancelAI();
+  P = E.initial(); hist = []; moves = []; logLines = [];
+  sel = -1; legal = []; hint = null; counted = false;
+  for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
+  renderLog(); render(); save();
+  $('live').textContent = 'New game.';
+  maybeAI();
 }
 
-$('newBtn').onclick = newGame;
-$('mode').onchange = newGame;
-$('undoBtn').onclick = () => {
-  if (busy || !history.length) return;
-  // Step back one move; against the computer, keep going until it's the human's turn again.
-  do { state = history.pop(); $('log').lastChild?.remove(); }
-  while (history.length && !isHumanTurn());
-  selected = null; legal = [];
-  render(); maybeAI();
+function undo() {
+  if (!hist.length) return;
+  cancelAI();
+  // Step back one move; against the computer, keep going until it is the player's turn again.
+  do { P = hist.pop(); moves.pop(); logLines.pop(); } while (hist.length && !isHumanTurn());
+  sel = -1; legal = []; hint = null;
+  renderLog(); render(); save();
+  $('live').textContent = 'Move taken back.';
+  maybeAI();
+}
+
+function askHint() {
+  if (busy || over() || !isHumanTurn()) return;
+  const P0 = P;
+  $('hintBtn').disabled = true;
+  ai.think(P, { depth: 5, margin: 0, time: 1500 }).then(r => {
+    if (P !== P0 || r.move < 0) return;
+    sel = -1; legal = [];
+    hint = E.describe(P, r.move);
+    render();
+    $('live').textContent = advice()[0];
+  });
+}
+
+/* ================= input ================= */
+const tileOf = e => e.target.closest ? e.target.closest('.tile') : null;
+tilesEl.addEventListener('click', e => { const t = tileOf(e); if (t && !t.disabled) { setCursor(+t.dataset.sq); onTile(+t.dataset.sq); } });
+tilesEl.addEventListener('mouseover', e => { const t = tileOf(e); if (t) showNudge(+t.dataset.sq); });
+tilesEl.addEventListener('mouseleave', clearNudge);
+tilesEl.addEventListener('focusin', e => { const t = tileOf(e); if (t) { setCursor(+t.dataset.sq); showNudge(+t.dataset.sq); } });
+tilesEl.addEventListener('focusout', clearNudge);
+function setCursor(sq, focus) {
+  if (cursor !== sq) { tiles[view(cursor)].tabIndex = -1; cursor = sq; tiles[view(sq)].tabIndex = 0; }
+  if (focus) tiles[view(sq)].focus();
+}
+tilesEl.addEventListener('keydown', e => {
+  let dr = 0, dc = 0;
+  if (e.key === 'ArrowUp') dr = -1; else if (e.key === 'ArrowDown') dr = 1;
+  else if (e.key === 'ArrowLeft') dc = -1; else if (e.key === 'ArrowRight') dc = 1;
+  else { if (e.key === 'Escape' && sel >= 0) select(-1); return; }
+  e.preventDefault();
+  const v = view(cursor);
+  let r = ((v / 7) | 0) + dr, c = v % 7 + dc;
+  while (r >= 0 && r < 7 && c >= 0 && c < 7) {
+    const sq = view(r * 7 + c);
+    if (RING[sq] >= P.shrink) { setCursor(sq, true); return; }
+    r += dr; c += dc;
+  }
+});
+
+let armTimer = 0;
+function disarm() { clearTimeout(armTimer); $('newBtn').textContent = 'New game'; $('newBtn').dataset.armed = ''; }
+$('newBtn').onclick = () => {
+  const b = $('newBtn');
+  // A game in progress takes a second press, so one stray tap cannot wipe it.
+  if (P.ply > 3 && !over() && !b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Restart? Press again'; armTimer = setTimeout(disarm, 3500); return; }
+  disarm(); newGame();
+};
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = askHint;
+$('againBtn').onclick = newGame;
+$('soundBtn').onclick = () => { sound = !sound; renderControls(); save(); if (sound) play('move'); };
+$('dangerChk').onchange = e => { danger = e.target.checked; render(); save(); };
+$('level').onchange = e => { level = e.target.value; renderControls(); save(); };
+$('mode').onchange = e => {
+  cancelAI();
+  mode = e.target.value; sel = -1; legal = []; hint = null;
+  const f = humanSide() === MOON;
+  if (f !== flip) { flip = f; buildTiles(); }
+  render(); save(); maybeAI();
 };
 
+/* ================= rules panel: how each piece moves ================= */
+function diagram(t) {
+  let html = '';
+  for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+    const ar = Math.abs(r), ac = Math.abs(c), orth = (r === 0) !== (c === 0), diag = ar === ac && ar > 0;
+    let to = false;
+    if (t === E.CROWN) to = Math.max(ar, ac) === 1;
+    else if (t === E.RAM) to = orth;
+    else if (t === E.RIDER) to = diag;
+    else if (t === E.LEAPER) to = Math.max(ar, ac) === 2 && (orth || diag);
+    else to = orth && ar + ac === 1;
+    html += `<i class="${r === 0 && c === 0 ? 'me' : to ? 'to' : ''}"></i>`;
+  }
+  return `<div class="diagram" aria-hidden="true">${html}</div>`;
+}
 $('ptable').innerHTML = [
-  [T.CROWN, 'Crown, weight 2. Steps one square in any direction. Keep it away from the edge, especially when the edge is about to crumble.'],
-  [T.RAM, 'Ram, weight 3. Slides any distance in a straight line along a row or column. The strongest pusher.'],
-  [T.RIDER, 'Rider, weight 2. Slides any distance diagonally.'],
-  [T.LEAPER, 'Leaper, weight 1. Jumps exactly two squares in any direction, over anything in between.'],
-  [T.SCOUT, 'Scout, weight 1. Steps one square along a row or column, forward or back.'],
-].map(([t, d]) => `${iconFor(t, SUN)}<span>${d}</span>`).join('');
+  [E.CROWN, 'One step in any direction. Lose it and you lose the game.'],
+  [E.RAM, 'Slides any distance along a row or column. It stops at the first piece in its way and may shove it.'],
+  [E.RIDER, 'Slides any distance diagonally. It stops at the first piece in its way and may shove it.'],
+  [E.LEAPER, 'Jumps exactly two squares in any direction, over anything in between.'],
+  [E.SCOUT, 'One step up, down, left or right.'],
+].map(([t, text]) => `${diagram(t)}<div><b>${NAME[t]}, weight ${WEIGHT[t]}</b>${text}</div>`).join('');
 
-newGame();
+/* ================= start ================= */
+(function start() {
+  const s = load();
+  if (s.mode === 'ai-sun' || s.mode === 'ai-moon' || s.mode === 'pvp') mode = s.mode;
+  if (LEVELS[s.level]) level = s.level;
+  if (typeof s.sound === 'boolean') sound = s.sound;
+  if (typeof s.danger === 'boolean') danger = s.danger;
+  if (s.record && typeof s.record === 'object') {
+    for (const lv of Object.keys(LEVELS)) { const r = s.record[lv]; if (r) record[lv] = { w: r.w | 0, l: r.l | 0, d: r.d | 0 }; }
+  }
+  // Replay a saved game move by move, stopping at anything that is not legal any more.
+  P = E.initial();
+  if (Array.isArray(s.moves)) {
+    for (const m of s.moves) {
+      if (over() || !E.legalMoves(P).some(x => x.m === m)) break;
+      const Q = E.play(P, m);
+      logLines.push(describeMove(P, Q)); hist.push(P); moves.push(m); P = Q;
+    }
+    counted = !!s.counted && over();
+  }
+  $('mode').value = mode; $('level').value = level; $('dangerChk').checked = danger;
+  flip = humanSide() === MOON;
+  buildTiles(); renderLog(); render();
+  maybeAI();
+})();
+})();
 </script>
 </body>
 </html>
