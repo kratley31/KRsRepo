@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brink</title>
 <meta name="description" content="Brink is a chess-like strategy game with no captures. You shove pieces off the edge of a board that keeps crumbling.">
-<meta name="theme-color" content="#1c1922">
+<meta name="theme-color" content="#f3eee5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brink">
 <meta property="og:title" content="Brink">
 <meta property="og:description" content="A chess-like strategy game with no captures. Shove pieces off the edge of a crumbling board.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23fff5dc' stroke='%23a95f0c' stroke-width='3'/%3E%3Cpath fill='%23a95f0c' d='M11 27 12.5 14 17 19 20 11 23 19 27.5 14 29 27Z'/%3E%3C/svg%3E">
@@ -1591,7 +1596,7 @@ const LESSONS = [
     setup: { pieces: { e1: 'SC', e6: 'MR', b2: 'SS', a7: 'MC' } },
     steps: [{ say: 'A red ring around a piece means it can be shoved off next turn. Here the Moon Ram can slide down the column and push your Crown off. Step your Crown out of the way.',
       want: (m, P0) => TYPE(P0.b[m.from]) === E.CROWN && !E.fatal(P0, m.m), sol: ['e1', 'd2'], oops: 'Move your Crown, and to a square where the Ram cannot push it off.' }],
-    done: 'Safe. The game warns you like this unless you turn the warnings off.' },
+    done: 'Safe. The game warns you like this unless you turn the warnings off. In a game you can also press any enemy piece to see where it could go.' },
   { title: 'Bracing',
     setup: { pieces: { d1: 'SC', c2: 'SX', d3: 'MX', g7: 'MC', a6: 'MS' } },
     steps: [{ say: 'Shove the Moon Rider with your Rider.',

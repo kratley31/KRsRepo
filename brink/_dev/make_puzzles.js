@@ -1,6 +1,7 @@
 // Finds puzzle positions in computer-vs-computer games: one move, and only one, forces a win in two or
 // three of the player's moves. Every position is turned so that the player is Sun and moves up the board.
 // Usage: node make_puzzles.js <seed> <games> > out.jsonl     (run several seeds side by side; it is slow)
+//        node make_puzzles.js compose <seed> <tries> > out.jsonl  (made-up sparse positions, same proof)
 //        node make_puzzles.js pick out1.jsonl out2.jsonl ...  (choose a varied set and write it into index.html)
 const fs = require('fs');
 const { loadEngine, rng } = require('./load.js');
@@ -97,6 +98,41 @@ if (process.argv[2] === 'pick') {
   if (i < 0 || j < 0) throw new Error('puzzle markers not found in index.html');
   fs.writeFileSync(PAGE, html.slice(0, i) + '/*PUZZLES-START*/\n' + js + '\n' + html.slice(j));
   console.error('written into index.html');
+  return;
+}
+
+// Made-up positions: a few pieces dropped at random on the 5x5 or 3x3 board. Most are rubbish; the same
+// proof as above keeps the handful that happen to be puzzles. These add what real games rarely give:
+// the 3x3 board, and Scouts, Leapers and Riders making the key move.
+if (process.argv[2] === 'compose') {
+  const rand = rng((+process.argv[3] || 1) * 7919), tries = +process.argv[4] || 1000;
+  const names = 'RXLS', most = [2, 2, 2, 3];
+  for (let t = 0; t < tries; t++) {
+    const shrink = rand() < 0.45 ? 2 : 1, free = [];
+    for (let sq = 0; sq < 49; sq++) if (E.RING[sq] >= shrink) free.push(sq);
+    for (let i = free.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0; [free[i], free[j]] = [free[j], free[i]]; }
+    const pieces = {}, used = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    pieces[name(free.pop())] = 'SC'; pieces[name(free.pop())] = 'MC';
+    const extra = shrink === 2 ? 2 + ((rand() * 3) | 0) : 3 + ((rand() * 6) | 0);
+    for (let i = 0; i < extra; i++) {
+      const side = i % 2, ty = (rand() * 4) | 0;
+      if (used[side][ty] >= most[ty]) continue;
+      used[side][ty]++; pieces[name(free.pop())] = 'SM'[side] + names[ty];
+    }
+    const spec = { pieces, shrink };
+    if (shrink === 1) spec.quiet = (rand() * 14) | 0;
+    const P = E.custom(spec);
+    if (E.inCheck(P)) continue;                               // Sun should not start with its own Crown hanging
+    for (const n of [2, 3]) {
+      const j = judge(P, n);
+      if (!j) continue;
+      const line = plays(P, n);
+      if (!line) continue;
+      const d0 = E.describe(P, j.m);
+      console.log(JSON.stringify({ n, spec: toSpec(P), line, turns: j.turns, others: j.others, kind: d0.fallSq >= 0 ? 'fall' : d0.shove ? 'shove' : 'quiet', made: true }));
+      break;
+    }
+  }
   return;
 }
 
