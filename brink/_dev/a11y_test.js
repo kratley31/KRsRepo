@@ -1,8 +1,8 @@
 // Home-made accessibility checks (no outside tools): every control has a name, and text has enough contrast
 // against what is behind it, in light and dark mode and in each of the page's modes. Not part of run_all.
 // Usage: node a11y_test.js
-const { chromium } = require('playwright');
-const { PAGE_URL } = require('./load.js');
+const { chromium, devices } = require('playwright');
+const { PAGE_URL, rng, loadEngine } = require('./load.js');
 
 // Runs in the page. Returns { unnamed: [...], lowContrast: [...] }.
 function audit() {
@@ -46,14 +46,18 @@ function audit() {
 (async () => {
   const browser = await chromium.launch();
   let problems = 0;
-  for (const scheme of ['light', 'dark']) {
-    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, colorScheme: scheme });
+  // a finished game the player lost, for the end-of-game state
+  const E = loadEngine()(), rand = rng(31); let G = E.initial(); const lost = [];
+  while (G.winner === E.NONE) { const r = E.think(G, G.turn === 0 ? { depth: 1, margin: 200, random: rand } : { depth: 4, margin: 0, random: rand }); lost.push(r.move); G = E.play(G, r.move); }
+  const finished = JSON.stringify({ mode: 'ai-sun', level: 'hard', sound: false, moves: lost, counted: true, seen: true, goals: ['lessons', 'win'], solved: [0, 1], record: { hard: { w: 1, l: 3, d: 0 } } });
+  for (const [scheme, phone] of [['light', false], ['dark', false], ['light', true], ['dark', true]]) {
+    const ctx = await browser.newContext(phone ? { ...devices['iPhone 13'], colorScheme: scheme } : { viewport: { width: 1100, height: 900 }, colorScheme: scheme });
     const pg = await ctx.newPage();
     await pg.goto(PAGE_URL); await pg.waitForTimeout(300);
     const check = async where => {
-      const r = await pg.evaluate(audit);
-      for (const u of r.unnamed) { problems++; console.log(`${scheme} / ${where}: control with no name: ${u}`); }
-      for (const c of [...new Set(r.lowContrast)]) { problems++; console.log(`${scheme} / ${where}: low contrast ${c}`); }
+      const r = await pg.evaluate(audit), tag = `${scheme}${phone ? ' phone' : ''} / ${where}`;
+      for (const u of r.unnamed) { problems++; console.log(`${tag}: control with no name: ${u}`); }
+      for (const c of [...new Set(r.lowContrast)]) { problems++; console.log(`${tag}: low contrast ${c}`); }
     };
     await check('start');
     await pg.locator('.tile[data-sq="44"]').click(); await pg.locator('.tile[data-sq="43"]').click(); await pg.waitForTimeout(200);   // a losing move: alert text
@@ -71,6 +75,15 @@ function audit() {
     await check('lesson, wrong move');
     await pg.click('#lsExit'); await pg.click('#puzzlesBtn'); await pg.waitForTimeout(300);
     await check('puzzle');
+    await pg.click('#lsExit');
+    // the end of a game, with the goals panel and the log open, and then the coach's finding
+    await pg.evaluate(v => localStorage.setItem('brink.v2', v), finished);
+    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { document.getElementById('goalsBox').open = true; document.getElementById('logBox').open = true; });
+    await check('game over');
+    await pg.click('#coachBtn');
+    await pg.waitForFunction(() => document.getElementById('status').textContent.startsWith('Looking back'), null, { timeout: 60000 });
+    await check('the coach showing a slip');
     await ctx.close();
   }
   console.log(`accessibility: ${problems} problems`);

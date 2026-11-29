@@ -136,11 +136,10 @@ lesson wording are judged by the computer and by reading, not by watching player
 
 The big pieces are done. What is left, most useful first:
 
-1. Widen a11y_test.js: the end-of-game state, phone size, the goals panel.
-2. A tidy-up pass over index.html (about 2,250 lines now): unused CSS, comments that have
+1. A tidy-up pass over index.html (about 2,250 lines now): unused CSS, comments that have
    drifted, anything a later reader would trip on. Behaviour must not change; run everything.
-3. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
-4. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
+2. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
+3. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
 
 Needs the site owner's say-so:
 - A link to the game from the site's home page (and a line on accessibility.html if wanted).
@@ -150,7 +149,7 @@ Cannot be done where this was built:
 - Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
 - Safari and Firefox.
 
-When 1 to 4 are done, stop the scheduled task: after that it would only be churn.
+When 1 to 3 are done, stop the scheduled task: after that it would only be churn.
 
 ## Speed
 
