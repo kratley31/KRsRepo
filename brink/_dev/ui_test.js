@@ -390,6 +390,14 @@ async function newGame(pg) {
     await pg.context().close();
   }
 
+  // a phone on its side
+  pg = await open(browser, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  {
+    const m = await pg.evaluate(() => { const r = document.getElementById('board').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth }; });
+    ok(m.top >= 0 && m.bottom <= m.vh && m.overflow === 0, `phone on its side: the whole board is on screen (${Math.round(m.top)} to ${Math.round(m.bottom)} of ${m.vh})`);
+  }
+  await pg.context().close();
+
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 3).join(' | '));
   console.log(`interface: ${pass} passed, ${fail} failed`);
   await browser.close();
