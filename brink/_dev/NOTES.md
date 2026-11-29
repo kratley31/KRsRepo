@@ -22,6 +22,13 @@ with an underscore, so nothing here appears on the live site.
 - `a11y_test.js`: home-made accessibility checks, part of run_all: every visible control has a
   name, and all text meets the usual contrast minimum against what is behind it, in light and
   dark mode and in each mode of the page. (Lighthouse could not be run where this was built.)
+- `search_test.js [positions] [seed] [extra depth]`: the engine's exact search against plain
+  brute force on small made-up positions. Everything the engine claims (forced win or loss in
+  k turns) must be true, and everything brute force finds within one turn less than the depth
+  must be found. 6,400 positions (55,000 first moves, 24,700 of them forced results) agreed.
+  One thing it showed: at the very last turn of its depth the engine can miss a player being
+  left with no legal move; it sees it a turn later, which is why the page and the puzzle
+  maker always search a turn or two deeper than they need.
 - `monkey_test.js [seed] [steps] [desktop|phone]`: presses squares, buttons, menus and keys at
   random and checks what must always hold (no page errors, one piece a square, a new game still
   plays afterwards). Ten seeds of 500 steps were clean.
@@ -129,13 +136,11 @@ lesson wording are judged by the computer and by reading, not by watching player
 
 The big pieces are done. What is left, most useful first:
 
-1. Check the search against a brute-force solver on small positions (a few pieces on the 3x3
-   board, where every line can be played out). The puzzles and the coach both lean on it.
-2. Widen a11y_test.js: the end-of-game state, phone size, the goals panel.
-3. A tidy-up pass over index.html (about 2,250 lines now): unused CSS, comments that have
+1. Widen a11y_test.js: the end-of-game state, phone size, the goals panel.
+2. A tidy-up pass over index.html (about 2,250 lines now): unused CSS, comments that have
    drifted, anything a later reader would trip on. Behaviour must not change; run everything.
-4. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
-5. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
+3. More puzzles with Scout, Leaper and Rider keys (the made-up kind find these; see the log).
+4. A last lesson on sacrificing a Scout to restart the crumble count, if it can be said simply.
 
 Needs the site owner's say-so:
 - A link to the game from the site's home page (and a line on accessibility.html if wanted).
@@ -145,7 +150,7 @@ Cannot be done where this was built:
 - Watching real people play: difficulty levels, lesson wording and whether Easy is easy enough.
 - Safari and Firefox.
 
-When 1 to 5 are done, stop the scheduled task: after that it would only be churn.
+When 1 to 4 are done, stop the scheduled task: after that it would only be churn.
 
 ## Speed
 
