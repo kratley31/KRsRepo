@@ -37,8 +37,9 @@ Things tried and dropped:
 
 ## Balance numbers (final rules, matched computer players)
 
-410 games: Sun 220, Moon 189, draws 1. Each difficulty level beats the one below it about
-57 of 60.
+910 games in all: Sun 482, Moon 423, draws 5. So moving first is worth about 53 wins in 100.
+Each difficulty level beats the one below it about 57 of 60. Expert at its real setting
+(1.2 seconds a move) beat Hard 20 of 20.
 
 ## Difficulty levels
 
@@ -67,10 +68,12 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - After-game coach: "Find my biggest slip" compares each of the player's moves with the best
   move at equal depth (5 turns) and opens the worst one in look-back with the better move
   outlined. Only for games against the computer.
+- Share links: "Copy a link to this game" in the move log puts the moves in the address
+  (#g=..., two characters a move). Opening one shows that game in look-back; save() does
+  nothing while it is open, and Done reloads the visitor's own game from storage.
 
 ## Backlog (most valuable first)
 
-1. Share a game as a link.
-2. Measure Expert at its real setting; look at the 54% first-move edge.
-3. Installable on a phone home screen.
-4. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
+1. Installable on a phone home screen.
+2. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
+3. A level between Hard and Expert (the gap is wide: Expert won 20 of 20).

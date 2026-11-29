@@ -8,13 +8,13 @@ let pass = 0, fail = 0;
 const ok = (cond, name) => { if (cond) pass++; else { fail++; console.log('FAIL:', name); } };
 const errs = [];
 
-async function open(browser, opts, init) {
+async function open(browser, opts, init, tail) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1100, height: 800 } });
   if (init) await ctx.addInitScript(init);
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message));
   pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-  await pg.goto(PAGE_URL);
+  await pg.goto(PAGE_URL + (tail || ''));
   await pg.waitForTimeout(300);
   return pg;
 }
@@ -135,6 +135,41 @@ async function newGame(pg) {
   await move(pg, 37, 30);
   ok(await turns(pg) === played + 1, 'and play carries on');
   await pg.context().close();
+
+  /* ---- sharing a game as a link ---- */
+  {
+    const rand = rng(5), B49 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLM';
+    const codeOf = list => list.map(m => B49[m & 63] + B49[(m >> 6) & 63]).join('');
+    let G = E.initial(); const own = [];                       // the visitor's own game: three turns in
+    for (let i = 0; i < 3; i++) { const lm = E.legalMoves(G), m = lm[(rand() * lm.length) | 0]; own.push(m.m); G = E.play(G, m.m); }
+    let H = E.initial(); const other = [];                     // somebody else's finished game
+    while (H.winner === E.NONE) { const r = E.think(H, { depth: 2, margin: 80, random: rand }); other.push(r.move); H = E.play(H, r.move); }
+    const saved = JSON.stringify({ mode: 'pvp', level: 'normal', sound: false, danger: true, moves: own, seen: true });
+    const init = `try { if (!localStorage.getItem('brink.v2')) localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`;
+    pg = await open(browser, null, init, '#g=' + codeOf(other));
+    ok((await pg.textContent('#status')) === `Shared game: turn 0 of ${other.length}`, 'a shared link opens that game at its start');
+    ok(await pg.locator('#controlsCard').isHidden() && await turns(pg) === other.length, 'with its own move list, and the game controls out of the way');
+    await pg.click('#rvNext'); await pg.waitForTimeout(300);
+    ok((await pg.textContent('#status')).includes('turn 1 of'), 'it can be stepped through');
+    await pg.click('#rvDone'); await pg.waitForTimeout(300);
+    ok(await turns(pg) === 3 && /to move$/.test(await pg.textContent('#status')) && await pg.locator('#controlsCard').isVisible(), 'Done returns to the visitor\u2019s own game, untouched');
+    ok(await pg.evaluate(() => location.hash) === '', 'and clears the link from the address');
+    await pg.reload(); await pg.waitForTimeout(300);
+    ok(await turns(pg) === 3, 'the visitor\u2019s saved game was never overwritten');
+    // copying a link to the current game
+    await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+    await pg.evaluate(() => { document.getElementById('logBox').open = true; });
+    await pg.click('#shareBtn'); await pg.waitForTimeout(300);
+    const want = PAGE_URL + '#g=' + codeOf(own);
+    const clip = await pg.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    const box = await pg.locator('#shareBox').isVisible() ? await pg.inputValue('#shareBox') : '';
+    ok(clip === want || box === want, 'Copy a link gives an address that encodes the game');
+    await pg.context().close();
+    // a link that is not a game is ignored
+    pg = await open(browser, null, init, '#g=zzzz');
+    ok(await turns(pg) === 3 && !(await pg.textContent('#status')).startsWith('Shared'), 'a broken link falls back to the visitor\u2019s own game');
+    await pg.context().close();
+  }
 
   /* ---- the after-game coach ---- */
   {

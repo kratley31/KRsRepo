@@ -221,6 +221,7 @@ details summary{cursor:pointer;font-weight:700}
 .log li button:hover{background:var(--line)}
 .log li button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 .log li.at button{background:var(--last)}
+.sharebox{width:100%;margin-top:6px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .review-nav{margin:10px 0 2px}
 .review-nav button{flex:1 1 auto;white-space:nowrap;min-height:36px;padding:6px 10px}
 .status-card.review{border-color:var(--muted)}
@@ -347,7 +348,9 @@ details summary{cursor:pointer;font-weight:700}
     <section class="card">
       <details id="logBox">
         <summary>Move log</summary>
-        <p class="record" style="margin-top:6px">Press a move to see the board as it was then.</p>
+        <p class="record" style="margin-top:6px">Press a move to see the board as it was then.
+          <button class="linkish" id="shareBtn">Copy a link to this game</button></p>
+        <input class="sharebox" id="shareBox" readonly hidden aria-label="Link to this game">
         <ol class="log" id="log"></ol>
       </details>
     </section>
@@ -938,6 +941,7 @@ const START = E.initial();
 /* ================= state ================= */
 let P = START, hist = [], moves = [], logLines = [];
 let sel = -1, legal = [], hint = null, busy = false, aiTimer = 0, counted = false;
+let shared = false;    // looking at a game opened from a shared link; the player's own game stays in storage untouched
 let coach = null;      // the after-game coach: null, { busy }, { none } or { t, better, loss } (the slip was the move played at turn t + 1)
 let reviewAt = null;       // looking back: the number of turns played in the position shown (null = the live game)
 let lesson = null;     // the lesson or puzzle in progress, if any: { kind, i, step, done, wait, oops, said, reveal, left }
@@ -952,13 +956,14 @@ const pieceEls = new Map();
 
 const KEY = 'brink.v2';
 function save() {
+  if (shared) return;                                   // never write a shared game over the player's own
   try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved] })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
 }
 
-const humanSide = () => lesson ? SUN : mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
+const humanSide = () => lesson ? SUN : shared ? null : mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
 const isHumanTurn = () => lesson ? (P.turn === SUN && !lesson.wait && !lesson.done) : (mode === 'pvp' || P.turn === humanSide());
 const over = () => P.winner !== NONE;
 const sqn = sq => 'abcdefg'[sq % 7] + (7 - ((sq / 7) | 0));
@@ -1222,8 +1227,8 @@ function renderStatus() {
   if (reviewAt !== null) {
     $('turnDot').hidden = reviewAt === 0;
     $('turnDot').className = 'dot ' + (P.turn === SUN ? 'moon' : 'sun');     // who made the move being shown
-    head = `Looking back: turn ${reviewAt} of ${hist.length}`;
-    sub = reviewAt === 0 ? 'The starting position.' : logLines[reviewAt - 1].text + '.';
+    head = `${shared ? 'Shared game' : 'Looking back'}: turn ${reviewAt} of ${hist.length}`;
+    sub = reviewAt === 0 ? (shared ? 'Someone shared this game with you. Step through it with Forward. Done takes you back to your own game.' : 'The starting position.') : logLines[reviewAt - 1].text + '.';
     if (coach && coach.t === reviewAt) {
       const lost = coach.loss > 5000 ? 'It decided the game.' : coach.loss >= 400 ? 'It cost a lot.' : 'It cost something.';
       sub = `Here is the slip. You played ${logLines[coach.t].text.replace(/^(Sun|Moon) /, '')}. ${lost} The outlined move was stronger.`;
@@ -1315,7 +1320,8 @@ function renderStatus() {
 }
 
 function renderControls() {
-  $('controlsCard').hidden = !!lesson;
+  $('controlsCard').hidden = !!lesson || shared;
+  $('shareBtn').hidden = !moves.length || !!lesson;
   $('undoBtn').disabled = !hist.length;
   $('hintBtn').disabled = over() || busy || !isHumanTurn() || reviewAt !== null;
   $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
@@ -1401,6 +1407,7 @@ function showSlip() {
 
 function reviewDone() {
   if (reviewAt === null) return;
+  if (shared) { closeShared(); return; }
   reviewAt = null; hint = null;
   render();
   $('live').textContent = 'Back to the game.';
@@ -1481,7 +1488,7 @@ function finish() {
 function cancelAI() { ai.cancel(); clearTimeout(aiTimer); busy = false; }
 
 function maybeAI() {
-  if (lesson || over() || isHumanTurn()) { busy = false; return; }
+  if (lesson || shared || over() || isHumanTurn()) { busy = false; return; }
   busy = true; renderStatus(); renderControls();
   const P0 = P, t0 = performance.now();
   ai.think(P, LEVELS[level]).then(r => {
@@ -1649,6 +1656,7 @@ function openLesson(kind, i) {
   $('live').textContent = $('status').textContent + '. ' + $('sub').textContent;
 }
 function startLessons(kind) {
+  if (shared) closeShared();
   cancelAI(); reviewAt = null;
   if (!lesson) {
     stash = { P, flip };
@@ -1797,6 +1805,59 @@ function askHint() {
   });
 }
 
+/* ================= sharing a game as a link ================= */
+// Each move is two characters, its from and to squares, so a whole game fits in the page address.
+const B49 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLM';
+const gameCode = () => moves.map(m => B49[m & 63] + B49[(m >> 6) & 63]).join('');
+// Rebuild the game from scratch. `pick(i, legal)` returns the i-th move from the legal ones, or nothing to stop.
+function setGame(pick, count) {
+  P = E.initial(); hist = []; moves = []; logLines = [];
+  for (let i = 0; i < count && !over(); i++) {
+    const m = pick(i, E.legalMoves(P));
+    if (!m) break;
+    const Q = E.play(P, m.m);
+    logLines.push(describeMove(P, Q)); hist.push(P); moves.push(m.m); P = Q;
+  }
+}
+function ownGame() {
+  const s = load(), list = Array.isArray(s.moves) ? s.moves : [];
+  setGame((i, legal) => legal.find(x => x.m === list[i]), list.length);
+  counted = !!s.counted && over();
+}
+function redraw() {
+  sel = -1; legal = []; hint = null; peek = false; armed = -1; coach = null;
+  for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
+  const f = humanSide() === MOON;
+  if (f !== flip) { flip = f; buildTiles(); }
+  renderLog(); render();
+}
+function openShared(code) {
+  cancelAI();
+  if (lesson) { lesson = null; stash = null; }
+  setGame((i, legal) => legal.find(x => x.from === B49.indexOf(code[2 * i]) && x.to === B49.indexOf(code[2 * i + 1])), code.length >> 1);
+  if (!moves.length) { ownGame(); return false; }           // not a game: carry on as if there were no link
+  shared = true; reviewAt = 0;
+  redraw();
+  $('live').textContent = $('status').textContent + '. ' + $('sub').textContent;
+  return true;
+}
+function closeShared() {
+  shared = false; reviewAt = null;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* the address just keeps its tail */ }
+  ownGame(); redraw();
+  $('live').textContent = 'Back to your own game.';
+  maybeAI();
+}
+const sharedCode = () => { const m = /^#g=([0-9a-zA-M]{2,2000})$/.exec(location.hash); return m ? m[1] : ''; };
+window.addEventListener('hashchange', () => { const c = sharedCode(); if (c) openShared(c); });
+$('shareBtn').onclick = () => {
+  const url = location.href.split('#')[0] + '#g=' + gameCode(), b = $('shareBtn'), box = $('shareBox');
+  const done = () => { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Copy a link to this game'; }, 2200); };
+  // If the browser will not copy for us, show the link ready to be copied by hand.
+  const byHand = () => { box.hidden = false; box.value = url; box.focus(); box.select(); };
+  try { navigator.clipboard.writeText(url).then(done, byHand); } catch (e) { byHand(); }
+};
+
 /* ================= input ================= */
 const tileOf = e => e.target.closest ? e.target.closest('.tile') : null;
 tilesEl.addEventListener('click', e => { const t = tileOf(e); if (t && !t.disabled) { setCursor(+t.dataset.sq); onTile(+t.dataset.sq); } });
@@ -1916,20 +1977,13 @@ $('ptable').innerHTML = [
   if (s.record && typeof s.record === 'object') {
     for (const lv of Object.keys(LEVELS)) { const r = s.record[lv]; if (r) record[lv] = { w: r.w | 0, l: r.l | 0, d: r.d | 0 }; }
   }
-  // Replay a saved game move by move, stopping at anything that is not legal any more.
-  P = E.initial();
-  if (Array.isArray(s.moves)) {
-    for (const m of s.moves) {
-      if (over() || !E.legalMoves(P).some(x => x.m === m)) break;
-      const Q = E.play(P, m);
-      logLines.push(describeMove(P, Q)); hist.push(P); moves.push(m); P = Q;
-    }
-    counted = !!s.counted && over();
-  }
   $('mode').value = mode; $('level').value = level; $('dangerChk').checked = danger;
-  flip = humanSide() === MOON;
   document.body.classList.add('booting');
-  buildTiles(); renderLog(); render();
+  // A saved game is replayed move by move, stopping at anything that is not legal any more.
+  // A link to someone else's game is shown instead, and the saved one is left alone.
+  const code = sharedCode();
+  if (code) { buildTiles(); if (!openShared(code)) redraw(); }
+  else { ownGame(); flip = humanSide() === MOON; buildTiles(); renderLog(); render(); }
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('booting')));
   maybeAI();
 })();
