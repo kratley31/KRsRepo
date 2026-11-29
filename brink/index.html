@@ -337,6 +337,7 @@ details summary{cursor:pointer;font-weight:700}
           <option value="ai-sun">Play Sun vs computer</option>
           <option value="ai-moon">Play Moon vs computer</option>
           <option value="pvp">Two players</option>
+          <option value="watch">Watch the computer play itself</option>
         </select>
       </label>
       <label class="field">Difficulty
@@ -993,7 +994,7 @@ const solved = new Set();   // puzzles solved, by number
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
 let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
 let mode = 'ai-sun', level = 'auto', autoStep = 2, sound = true, danger = true, record = {};
-const thinkOpts = () => level === 'auto' ? LADDER[autoStep - 1] : LEVELS[level];
+const thinkOpts = () => level !== 'auto' ? LEVELS[level] : mode === 'watch' ? LEVELS.hard : LADDER[autoStep - 1];
 let flip = false, tiles = [], cursor = 45, nudged = [];
 const pieceEls = new Map();
 
@@ -1007,7 +1008,8 @@ function load() {
 }
 
 const humanSide = () => lesson ? SUN : shared ? null : mode === 'ai-sun' ? SUN : mode === 'ai-moon' ? MOON : null;
-const isHumanTurn = () => lesson ? (P.turn === SUN && !lesson.wait && !lesson.done) : (mode === 'pvp' || P.turn === humanSide());
+// In "watch" mode the computer plays both sides, so it is never a person's turn.
+const isHumanTurn = () => lesson ? (P.turn === SUN && !lesson.wait && !lesson.done) : (mode === 'pvp' || (mode !== 'watch' && P.turn === humanSide()));
 const over = () => P.winner !== NONE;
 const sqn = sq => 'abcdefg'[sq % 7] + (7 - ((sq / 7) | 0));
 const view = sq => flip ? 48 - sq : sq;
@@ -1305,7 +1307,7 @@ function renderStatus() {
   } else {
     $('turnDot').hidden = false;
     $('turnDot').className = 'dot ' + (P.turn === SUN ? 'sun' : 'moon');
-    head = hs === null ? `${SIDE[P.turn]} to move` : (mine ? `Your move (${SIDE[hs]})` : 'Computer is thinking');
+    head = mode === 'watch' ? `${SIDE[P.turn]} is thinking` : hs === null ? `${SIDE[P.turn]} to move` : (mine ? `Your move (${SIDE[hs]})` : 'Computer is thinking');
     [sub, alert] = advice();
   }
   $('status').textContent = head;
@@ -1363,7 +1365,7 @@ function renderStatus() {
 
   $('again').hidden = !done;
   const cb = $('coachBtn');
-  cb.hidden = mode === 'pvp';
+  cb.hidden = humanSide() === null;
   cb.disabled = !!coach && (coach.busy || coach.none);
   cb.textContent = !coach || coach.better ? 'Biggest slip' : coach.busy ? 'Looking for it' : 'No clear slip';
   $('statusCard').classList.toggle('over', done);
@@ -1377,8 +1379,9 @@ function renderControls() {
   $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
   $('soundBtn').title = sound ? 'Sound is on' : 'Sound is off';
   $('level').disabled = mode === 'pvp';
+  if (mode === 'watch') $('undoBtn').disabled = true;       // nothing of the player's to take back
   const r = record[level], tally = r && (r.w || r.l || r.d) ? `${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ''}.` : '';
-  $('record').textContent = mode === 'pvp' ? ''
+  $('record').textContent = humanSide() === null ? ''
     : level === 'auto' ? `Auto difficulty is at level ${autoStep} of ${LADDER.length}. It goes up when you win and down when you lose. ${tally}`
     : tally ? `Against ${LEVEL_NAME[level]}: ${tally}` : '';
 }
@@ -2092,7 +2095,7 @@ $('ptable').innerHTML = [
 /* ================= start ================= */
 (function start() {
   const s = load();
-  if (s.mode === 'ai-sun' || s.mode === 'ai-moon' || s.mode === 'pvp') mode = s.mode;
+  if (['ai-sun', 'ai-moon', 'pvp', 'watch'].includes(s.mode)) mode = s.mode;
   if (s.level in LEVELS) level = s.level;
   if (Number.isInteger(s.autoStep) && s.autoStep >= 1 && s.autoStep <= LADDER.length) autoStep = s.autoStep;
   if (typeof s.sound === 'boolean') sound = s.sound;

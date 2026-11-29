@@ -29,7 +29,7 @@ const { PAGE_URL, rng } = require('./load.js');
         const b = pick(buttons); what = b;
         const el = pg.locator(b);
         if (await el.isVisible() && await el.isEnabled()) await el.click({ timeout: 2000 });
-      } else if (r < 0.90) { const v = pick(['ai-sun', 'ai-moon', 'pvp']); what = 'mode ' + v; if (await pg.locator('#mode').isVisible()) await pg.selectOption('#mode', v); }
+      } else if (r < 0.90) { const v = pick(['ai-sun', 'ai-moon', 'pvp', 'watch']); what = 'mode ' + v; if (await pg.locator('#mode').isVisible()) await pg.selectOption('#mode', v); }
       else if (r < 0.94) { const v = pick(['auto', 'easy', 'normal', 'hard']); what = 'level ' + v; if (await pg.locator('#level').isVisible() && await pg.locator('#level').isEnabled()) await pg.selectOption('#level', v); }
       else if (r < 0.97) { const k = pick(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', ' ']); what = 'key ' + k; await pg.keyboard.press(k); }
       else { what = 'log line'; const n = await pg.locator('#log li button').count(); if (n) { await pg.evaluate(() => { document.getElementById('logBox').open = true; }); await pg.locator('#log li button').nth((rand() * n) | 0).click({ timeout: 2000 }); } }

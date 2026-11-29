@@ -352,6 +352,20 @@ async function newGame(pg) {
     }
   }
 
+  /* ---- watching the computer play itself ---- */
+  pg = await open(browser);
+  await pg.selectOption('#level', 'normal');
+  await pg.selectOption('#mode', 'watch');
+  await pg.waitForFunction(() => document.querySelectorAll('#log li').length >= 3, null, { timeout: 20000 });
+  ok(/^(Sun|Moon) is thinking$/.test(await pg.textContent('#status')), 'watch mode: the computer plays both sides');
+  ok(await pg.locator('#undoBtn').isDisabled() && await pg.locator('#hintBtn').isDisabled(), 'watch mode: nothing to undo or hint');
+  await tile(pg, 38).click({ force: true }); await pg.waitForTimeout(100);
+  ok(await pg.locator('.mark').count() === 0, 'watch mode: the board is not the player\u2019s to move');
+  await pg.selectOption('#mode', 'pvp'); await pg.waitForTimeout(900);
+  const frozen = await turns(pg); await pg.waitForTimeout(1200);
+  ok(await turns(pg) === frozen && /to move$/.test(await pg.textContent('#status')), 'switching to two players stops the computer and hands over the game');
+  await pg.context().close();
+
   /* ---- dragging a piece with the mouse ---- */
   pg = await open(browser);
   {
