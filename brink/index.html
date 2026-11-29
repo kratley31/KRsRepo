@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brink</title>
+<meta name="description" content="Brink is a chess-like strategy game with no captures. You shove pieces off the edge of the board.">
+<style>
+:root{
+  --bg:#f3eee5; --panel:#fffaf2; --ink:#2a2521; --muted:#6c6259; --line:#e3d9ca;
+  --abyss:#1c1922; --abyss2:#2a2533;
+  --tile:#dccfb9; --tile-hi:#e7dcc8; --tile-edge:#cdb3a3; --throne:#e6c25e;
+  --sun-fill:#fff5dc; --sun-ink:#a95f0c; --moon-fill:#2b3352; --moon-ink:#93d6ea;
+  --move:#2f7a45; --shove:#c23d2a; --sel:#e09f00; --last:rgba(224,159,0,.30);
+  --accent:#a95f0c; --btn:#2a2521; --btn-ink:#fffaf2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a69d91; --line:#302b39;
+    --abyss:#09080d; --abyss2:#15121c;
+    --tile:#4b4453; --tile-hi:#564e60; --tile-edge:#5b4048; --throne:#b8953c;
+    --sun-fill:#fff1cf; --sun-ink:#a95f0c; --moon-fill:#232a45; --moon-ink:#8fd3e8;
+    --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22);
+    --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14121a; --panel:#1e1b25; --ink:#ece6dc; --muted:#a69d91; --line:#302b39;
+  --abyss:#09080d; --abyss2:#15121c;
+  --tile:#4b4453; --tile-hi:#564e60; --tile-edge:#5b4048; --throne:#b8953c;
+  --sun-fill:#fff1cf; --sun-ink:#a95f0c; --moon-fill:#232a45; --moon-ink:#8fd3e8;
+  --move:#5fc37b; --shove:#ff6b55; --sel:#ffc23d; --last:rgba(255,194,61,.22);
+  --accent:#f0a948; --btn:#ece6dc; --btn-ink:#14121a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{max-width:1040px;margin:0 auto;padding:20px 16px 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:30px;letter-spacing:.06em;font-weight:800}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);margin:0}
+main{max-width:1040px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+@media (max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+
+.abyss{background:radial-gradient(circle at 50% 50%,var(--abyss2),var(--abyss) 75%);border-radius:18px;padding:7%;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25) inset, 0 2px 0 rgba(255,255,255,.05)}
+.board{position:relative;width:100%;aspect-ratio:1/1;max-width:620px;margin:0 auto}
+.tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
+.tile{all:unset;position:relative;cursor:pointer;background:var(--tile);box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.18);border-radius:6px;margin:2px}
+.tile.edge{background:linear-gradient(var(--tile-edge),var(--tile-edge)),var(--tile);background-blend-mode:normal}
+.tile.throne{background:radial-gradient(circle,var(--throne) 0 30%,transparent 31%),var(--tile-hi)}
+.tile.throne::after{content:"";position:absolute;inset:16%;border:2px dashed var(--throne);border-radius:50%;opacity:.9}
+.tile:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
+.tile.last{box-shadow:inset 0 0 0 999px var(--last), inset 0 0 0 2px rgba(0,0,0,.1)}
+.tile.sel{box-shadow:inset 0 0 0 4px var(--sel)}
+.tile .coord{position:absolute;font-size:10px;font-weight:700;opacity:.45;pointer-events:none}
+.tile .coord.f{right:4px;bottom:1px}.tile .coord.r{left:4px;top:1px}
+.mark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
+.mark.move::before{content:"";width:24%;height:24%;border-radius:50%;background:var(--move);opacity:.8}
+.mark.shove::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid var(--shove)}
+.mark.drop::before{background:color-mix(in srgb,var(--shove) 22%,transparent)}
+.mark .arr{font-size:clamp(12px,3.2vw,22px);font-weight:900;color:var(--shove);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));transform:rotate(var(--rot)) translateX(70%)}
+
+.pieces{position:absolute;inset:0;pointer-events:none}
+.piece{position:absolute;width:calc(100%/7);height:calc(100%/7);padding:1.6%;transition:left .24s ease,top .24s ease,transform .45s ease,opacity .45s ease;z-index:2}
+.piece svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.piece.sun .body{fill:var(--sun-fill);stroke:var(--sun-ink)}
+.piece.sun .ink{stroke:var(--sun-ink);fill:none}
+.piece.sun .inkf{fill:var(--sun-ink)}
+.piece.moon .body{fill:var(--moon-fill);stroke:var(--moon-ink)}
+.piece.moon .ink{stroke:var(--moon-ink);fill:none}
+.piece.moon .inkf{fill:var(--moon-ink)}
+.piece.falling{transform:scale(.15) rotate(70deg);opacity:0;transition:left .24s ease,top .24s ease,transform .5s ease .22s,opacity .5s ease .22s}
+.piece.lift{transform:translateY(-6%) scale(1.06);z-index:4}
+
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.status{font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid}
+.dot.sun{background:var(--sun-fill);border-color:var(--sun-ink)}
+.dot.moon{background:var(--moon-fill);border-color:var(--moon-ink)}
+.sub{color:var(--muted);font-size:13px;margin-top:4px;min-height:1.3em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;flex:1;min-width:130px}
+select,button{font:inherit;border-radius:9px;padding:8px 12px}
+select{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+button{background:var(--btn);color:var(--btn-ink);border:0;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.fallen{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
+.fallen .tray{display:flex;gap:2px;min-height:22px;align-items:center}
+.fallen .tray svg{width:22px;height:22px}
+.log{max-height:180px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;padding-left:30px}
+.log li.fall{color:var(--shove);font-weight:700}
+details summary{cursor:pointer;font-weight:700}
+.rules p,.rules li{font-size:13.5px}
+.rules ul{padding-left:18px;margin:6px 0}
+.ptable{display:grid;grid-template-columns:30px 1fr;gap:6px 10px;align-items:center;font-size:13px;margin-top:8px}
+.ptable svg{width:30px;height:30px}
+.banner{position:absolute;inset:0;display:none;place-items:center;z-index:10;pointer-events:none}
+.banner.show{display:grid}
+.banner div{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:14px 22px;border-radius:14px;font-weight:800;font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:auto;text-align:center}
+.banner small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>BRIN<span>K</span></h1>
+  <p class="tag">No captures. Shove pieces off the edge.</p>
+</header>
+<main>
+  <section>
+    <div class="abyss">
+      <div class="board" id="board">
+        <div class="tiles" id="tiles"></div>
+        <div class="pieces" id="pieces"></div>
+        <div class="banner" id="banner"><div id="bannerText"></div></div>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <div class="status"><span class="dot sun" id="turnDot"></span><span id="status">Sun to move</span></div>
+      <div class="sub" id="sub"></div>
+      <div class="fallen">
+        <div>Sun pieces lost<div class="tray" id="trayS"></div></div>
+        <div>Moon pieces lost<div class="tray" id="trayM"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <label>Opponent
+          <select id="mode">
+            <option value="ai-sun">Play Sun vs computer</option>
+            <option value="ai-moon">Play Moon vs computer</option>
+            <option value="pvp">Two players</option>
+          </select>
+        </label>
+        <label>Difficulty
+          <select id="level">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="newBtn">New game</button>
+        <button class="ghost" id="undoBtn">Undo</button>
+      </div>
+    </div>
+    <div class="card rules">
+      <details open>
+        <summary>How to play</summary>
+        <p><b>Win</b> by shoving the enemy <b>Crown</b> off the board, or by moving your Crown onto the gold <b>Throne</b> in the center and keeping it there through <b>two</b> of your opponent's turns.</p>
+        <ul>
+          <li>Nothing is captured. Move into an occupied square to <b>shove</b>: the whole line of pieces ahead moves one square in the direction you're moving. A piece pushed past the edge <b>falls</b> and is out of the game.</li>
+          <li><b>Weight:</b> you can shove a line only if its total weight is at most your piece's weight. Weight is shown by the pips on each token. Your own pieces count toward the weight, and you may shove them, but you can never push your own Crown off.</li>
+          <li>Sliding pieces stop at the first piece they reach. They may shove that piece.</li>
+          <li>A player with no legal move loses. After 50 moves each with no piece falling, the game is a draw.</li>
+        </ul>
+        <div class="ptable" id="ptable"></div>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>Move log</summary>
+        <ol class="log" id="log"></ol>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script>
+/* ================= ENGINE ================= */
+const N = 7, CENTER = 3 * 7 + 3;
+const T = { CROWN: 0, RAM: 1, RIDER: 2, LEAPER: 3, SCOUT: 4 };
+const NAME = ['Crown', 'Ram', 'Rider', 'Leaper', 'Scout'];
+const WEIGHT = [2, 3, 2, 1, 1];
+const VALUE = [0, 4.2, 3.2, 2.4, 1];
+const ORTH = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ALL = ORTH.concat(DIAG);
+const SUN = 0, MOON = 1, SIDE = ['Sun', 'Moon'];
+const HOLD_TO_WIN = 2, QUIET_LIMIT = 100;
+const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+
+function initialState() {
+  const cells = Array(49).fill(null); let id = 0;
+  const back = [T.LEAPER, T.RIDER, T.RAM, T.CROWN, T.RAM, T.RIDER, T.LEAPER];
+  for (let c = 0; c < 7; c++) {
+    cells[c] = { id: id++, t: back[c], s: MOON };
+    cells[42 + c] = { id: id++, t: back[c], s: SUN };
+  }
+  for (const c of [2, 3, 4]) {
+    cells[7 + c] = { id: id++, t: T.SCOUT, s: MOON };
+    cells[35 + c] = { id: id++, t: T.SCOUT, s: SUN };
+  }
+  return { cells, turn: SUN, ply: 0, winner: null, reason: '', last: null, quiet: 0, hold: [0, 0] };
+}
+
+function tryTarget(cells, ms, from, p, r, c, dr, dc) {
+  if (!inb(r, c)) return;
+  const to = r * 7 + c;
+  if (!cells[to]) { ms.push({ from, to, dr, dc, shove: false }); return; }
+  let w = 0, n = 0, rr = r, cc = c;
+  while (inb(rr, cc) && cells[rr * 7 + cc]) { w += WEIGHT[cells[rr * 7 + cc].t]; n++; rr += dr; cc += dc; }
+  if (w > WEIGHT[p.t]) return;
+  let fall = null;
+  if (!inb(rr, cc)) {
+    fall = cells[(rr - dr) * 7 + (cc - dc)];
+    if (fall.t === T.CROWN && fall.s === p.s) return;
+  }
+  ms.push({ from, to, dr, dc, shove: true, n, fall });
+}
+
+function genMoves(st, side) {
+  const ms = [], cells = st.cells;
+  for (let i = 0; i < 49; i++) {
+    const p = cells[i]; if (!p || p.s !== side) continue;
+    const r = (i / 7) | 0, c = i % 7;
+    if (p.t === T.CROWN || p.t === T.SCOUT) {
+      for (const [dr, dc] of (p.t === T.CROWN ? ALL : ORTH)) tryTarget(cells, ms, i, p, r + dr, c + dc, dr, dc);
+    } else if (p.t === T.LEAPER) {
+      for (const [dr, dc] of ALL) tryTarget(cells, ms, i, p, r + 2 * dr, c + 2 * dc, dr, dc);
+    } else {
+      for (const [dr, dc] of (p.t === T.RAM ? ORTH : DIAG)) {
+        let rr = r + dr, cc = c + dc;
+        while (inb(rr, cc)) {
+          if (cells[rr * 7 + cc]) { tryTarget(cells, ms, i, p, rr, cc, dr, dc); break; }
+          ms.push({ from: i, to: rr * 7 + cc, dr, dc, shove: false });
+          rr += dr; cc += dc;
+        }
+      }
+    }
+  }
+  return ms;
+}
+
+function apply(st, m) {
+  const cells = st.cells.slice();
+  const p = cells[m.from]; cells[m.from] = null;
+  let fallen = null;
+  if (m.shove) {
+    let r = (m.to / 7) | 0, c = m.to % 7; const line = [];
+    while (inb(r, c) && cells[r * 7 + c]) { line.push([r, c]); r += m.dr; c += m.dc; }
+    for (let k = line.length - 1; k >= 0; k--) {
+      const [lr, lc] = line[k], q = cells[lr * 7 + lc], nr = lr + m.dr, nc = lc + m.dc;
+      if (inb(nr, nc)) cells[nr * 7 + nc] = q; else fallen = { piece: q, r: lr, c: lc };
+      cells[lr * 7 + lc] = null;
+    }
+  }
+  cells[m.to] = p;
+  const next = 1 - st.turn;
+  let winner = null, reason = '';
+  if (fallen && fallen.piece.t === T.CROWN) { winner = st.turn; reason = 'crown'; }
+  // Throne: count how many of its own turns a Crown has started on the center square.
+  const hold = st.hold.slice();
+  const onThrone = cells[CENTER] && cells[CENTER].t === T.CROWN ? cells[CENTER].s : -1;
+  hold[1 - onThrone] = 0;
+  if (onThrone === -1) hold[0] = hold[1] = 0;
+  else if (onThrone === next) hold[next]++;
+  if (winner === null && hold[next] >= HOLD_TO_WIN) { winner = next; reason = 'throne'; }
+  const quiet = fallen ? 0 : st.quiet + 1;
+  const ns = { cells, turn: next, ply: st.ply + 1, winner, reason, last: { ...m, fallen, mover: p }, quiet, hold };
+  if (winner === null && quiet >= QUIET_LIMIT) { ns.winner = -1; ns.reason = 'draw'; }
+  return ns;
+}
+
+/* ================= AI ================= */
+function evaluate(st, side) {
+  let s = 0; const cells = st.cells;
+  for (let i = 0; i < 49; i++) {
+    const p = cells[i]; if (!p) continue;
+    const r = (i / 7) | 0, c = i % 7;
+    const edge = Math.min(r, c, 6 - r, 6 - c);
+    const cd = Math.max(Math.abs(r - 3), Math.abs(c - 3));
+    let v;
+    if (p.t === T.CROWN) {
+      v = (3 - cd) * 0.6 + (edge === 0 ? -2 : edge === 1 ? -0.5 : 0);
+      if (i === CENTER) v += 0.8 + 1.5 * st.hold[p.s];
+    } else {
+      v = VALUE[p.t] + (3 - cd) * 0.06 - (edge === 0 ? 0.3 * VALUE[p.t] : 0);
+    }
+    s += p.s === side ? v : -v;
+  }
+  return s;
+}
+const WIN = 1000;
+let nodes = 0;
+function orderMoves(ms, side) {
+  for (const m of ms) {
+    let k = 0;
+    if (m.fall) k += m.fall.s !== side ? (m.fall.t === T.CROWN ? 1000 : 100 + VALUE[m.fall.t] * 10) : -50;
+    if (m.shove) k += 5;
+    if (m.to === CENTER) k += 20;
+    m._k = k;
+  }
+  ms.sort((a, b) => b._k - a._k);
+  return ms;
+}
+function quiesce(st, alpha, beta, qd) {
+  nodes++;
+  if (st.winner !== null) return st.winner === -1 ? 0 : (st.winner === st.turn ? WIN : -WIN);
+  const stand = evaluate(st, st.turn);
+  if (qd === 0) return stand;
+  if (stand >= beta) return stand;
+  if (stand > alpha) alpha = stand;
+  const ms = genMoves(st, st.turn).filter(m => m.fall && m.fall.s !== st.turn);
+  orderMoves(ms, st.turn);
+  for (const m of ms) {
+    const v = -quiesce(apply(st, m), -beta, -alpha, qd - 1);
+    if (v >= beta) return v;
+    if (v > alpha) alpha = v;
+  }
+  return alpha;
+}
+function negamax(st, depth, alpha, beta) {
+  nodes++;
+  if (st.winner !== null) return st.winner === -1 ? 0 : (st.winner === st.turn ? WIN + depth : -(WIN + depth));
+  if (depth === 0) return quiesce(st, alpha, beta, 3);
+  const ms = genMoves(st, st.turn);
+  if (!ms.length) return -(WIN + depth);
+  orderMoves(ms, st.turn);
+  let best = -Infinity;
+  for (const m of ms) {
+    const v = -negamax(apply(st, m), depth - 1, -beta, -alpha);
+    if (v > best) best = v;
+    if (v > alpha) alpha = v;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+const LEVELS = { easy: { depth: 1, noise: 1.2 }, normal: { depth: 3, noise: 0.25 }, hard: { depth: 5, noise: 0.05 } };
+function chooseMove(st, level) {
+  const { depth, noise } = LEVELS[level];
+  const ms = orderMoves(genMoves(st, st.turn), st.turn);
+  nodes = 0;
+  let best = null, bestV = -Infinity;
+  for (const m of ms) {
+    const v = -negamax(apply(st, m), depth - 1, -Infinity, Infinity) + Math.random() * noise;
+    if (v > bestV) { bestV = v; best = m; }
+  }
+  return best;
+}
+
+/* ================= UI ================= */
+const $ = id => document.getElementById(id);
+const tilesEl = $('tiles'), piecesEl = $('pieces');
+let state, history = [], selected = null, legal = [], busy = false, aiTimer = null;
+const els = new Map();
+const INITIAL = initialState();
+const ALLPIECES = INITIAL.cells.filter(Boolean);
+
+function icon(t, s) {
+  const pip = WEIGHT[t];
+  let glyph = '';
+  switch (t) {
+    case T.CROWN: glyph = '<path class="inkf" d="M11 26 L12.5 14 L17 19 L20 11 L23 19 L27.5 14 L29 26 Z"/>'; break;
+    case T.RAM: glyph = '<rect class="ink" x="12.5" y="12" width="15" height="15" rx="2" stroke-width="3.2"/><path class="ink" d="M20 15.5v8M16 19.5h8" stroke-width="2.4"/>'; break;
+    case T.RIDER: glyph = '<path class="ink" d="M13 12.5 L27 26.5 M27 12.5 L13 26.5" stroke-width="3.4" stroke-linecap="round"/>'; break;
+    case T.LEAPER: glyph = '<path class="ink" d="M11.5 25 Q20 6 28.5 25" stroke-width="3" stroke-linecap="round"/><circle class="inkf" cx="28.5" cy="25" r="2.6"/>'; break;
+    case T.SCOUT: glyph = '<circle class="inkf" cx="20" cy="19" r="5"/>'; break;
+  }
+  let pips = '';
+  for (let k = 0; k < pip; k++) pips += `<circle class="inkf" cx="${20 + (k - (pip - 1) / 2) * 5}" cy="32" r="1.7"/>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="body" cx="20" cy="20" r="17" stroke-width="2.5"/>${glyph}${pips}</svg>`;
+}
+const iconFor = (t, s) => `<span class="piece ${s === SUN ? 'sun' : 'moon'}" style="position:static;display:inline-block;width:auto;height:auto;padding:0">${icon(t, s)}</span>`;
+
+function humanSide() { const m = $('mode').value; return m === 'ai-sun' ? SUN : m === 'ai-moon' ? MOON : null; }
+function isHumanTurn() { return $('mode').value === 'pvp' || state.turn === humanSide(); }
+function flipped() { return humanSide() === MOON; }
+function view(r, c) { return flipped() ? [6 - r, 6 - c] : [r, c]; }
+const sq = i => 'abcdefg'[i % 7] + (7 - ((i / 7) | 0));
+
+function buildTiles() {
+  tilesEl.innerHTML = '';
+  for (let vr = 0; vr < 7; vr++) for (let vc = 0; vc < 7; vc++) {
+    const [r, c] = view(vr, vc); const i = r * 7 + c;
+    const b = document.createElement('button');
+    b.className = 'tile' + (i === CENTER ? ' throne' : (Math.min(r, c, 6 - r, 6 - c) === 0 ? ' edge' : ''));
+    b.dataset.i = i;
+    b.setAttribute('aria-label', sq(i));
+    if (vr === 6) b.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcdefg'[c]}</span>`);
+    if (vc === 0) b.insertAdjacentHTML('beforeend', `<span class="coord r">${7 - r}</span>`);
+    b.addEventListener('click', () => onCell(i));
+    tilesEl.appendChild(b);
+  }
+}
+
+function render() {
+  const last = state.last;
+  for (const b of tilesEl.children) {
+    const i = +b.dataset.i;
+    b.classList.toggle('sel', i === selected);
+    b.classList.toggle('last', !!last && (i === last.from || i === last.to));
+    b.querySelector('.mark')?.remove();
+    const m = selected !== null && legal.find(m => m.from === selected && m.to === i);
+    if (m) {
+      const mk = document.createElement('span');
+      mk.className = 'mark ' + (m.shove ? 'shove' + (m.fall ? ' drop' : '') : 'move');
+      if (m.shove) {
+        const f = flipped() ? -1 : 1;
+        const ang = Math.atan2(m.dr * f, m.dc * f) * 180 / Math.PI;
+        mk.innerHTML = `<span class="arr" style="--rot:${ang}deg">➜</span>`;
+      }
+      b.appendChild(mk);
+    }
+    const p = state.cells[i];
+    b.setAttribute('aria-label', sq(i) + (p ? `, ${SIDE[p.s]} ${NAME[p.t]}` : '') + (m ? (m.shove ? ', shove here' : ', move here') : ''));
+  }
+  // pieces
+  const present = new Set();
+  state.cells.forEach((p, i) => {
+    if (!p) return;
+    present.add(p.id);
+    let el = els.get(p.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'piece ' + (p.s === SUN ? 'sun' : 'moon');
+      el.innerHTML = icon(p.t, p.s);
+      piecesEl.appendChild(el); els.set(p.id, el);
+    }
+    el.classList.remove('falling');
+    const [vr, vc] = view((i / 7) | 0, i % 7);
+    el.style.left = (vc * 100 / 7) + '%'; el.style.top = (vr * 100 / 7) + '%';
+    el.classList.toggle('lift', i === selected);
+  });
+  for (const [id, el] of els) {
+    if (present.has(id)) continue;
+    els.delete(id);
+    if (last && last.fallen && last.fallen.piece.id === id) {
+      const [vr, vc] = view(last.fallen.r + last.dr, last.fallen.c + last.dc);
+      requestAnimationFrame(() => {
+        el.style.left = (vc * 100 / 7) + '%'; el.style.top = (vr * 100 / 7) + '%';
+        el.classList.add('falling');
+      });
+      setTimeout(() => el.remove(), 800);
+    } else el.remove();
+  }
+  // trays
+  const onBoard = new Set(state.cells.filter(Boolean).map(p => p.id));
+  for (const [side, tray] of [[SUN, $('trayS')], [MOON, $('trayM')]]) {
+    tray.innerHTML = ALLPIECES.filter(p => p.s === side && !onBoard.has(p.id)).map(p => iconFor(p.t, p.s)).join('') || '<span>none</span>';
+  }
+  // status
+  $('turnDot').className = 'dot ' + (state.turn === SUN ? 'sun' : 'moon');
+  const banner = $('banner');
+  if (state.winner !== null) {
+    let head, why;
+    if (state.winner === -1) { head = 'Draw'; why = '50 moves each with no piece falling.'; }
+    else {
+      const w = SIDE[state.winner], l = SIDE[1 - state.winner];
+      head = `${w} wins`;
+      why = state.reason === 'crown' ? `${l}'s Crown was shoved off the board.` :
+            state.reason === 'throne' ? `${w}'s Crown held the Throne.` : `${l} has no legal moves.`;
+    }
+    $('status').textContent = head; $('sub').textContent = why;
+    $('bannerText').innerHTML = `${head}<small>${why}</small>`;
+    banner.classList.add('show');
+    $('turnDot').className = 'dot ' + (state.winner === MOON ? 'moon' : 'sun');
+  } else {
+    banner.classList.remove('show');
+    const hs = humanSide();
+    $('status').textContent = `${SIDE[state.turn]} to move`;
+    let sub = busy ? 'Computer is thinking…' : (hs === null ? '' : (state.turn === hs ? 'Your move.' : ''));
+    const crown = state.cells[CENTER];
+    if (crown && crown.t === T.CROWN) {
+      const left = HOLD_TO_WIN - state.hold[crown.s];
+      sub = crown.s !== state.turn
+        ? `${SIDE[crown.s]}'s Crown is on the Throne. ${left === 1 ? 'Knock it off this turn or lose!' : `You have ${left} turns to knock it off.`}`
+        : `Your Crown holds the Throne. ${left} more enemy turn${left > 1 ? 's' : ''} to survive.`;
+    }
+    else if (state.quiet >= 80) sub += ` ${Math.ceil((QUIET_LIMIT - state.quiet) / 2)} moves until a draw.`;
+    $('sub').textContent = sub;
+  }
+  $('undoBtn').disabled = busy || !history.length;
+}
+
+function logMove(st, m) {
+  const p = st.cells[m.from]; const li = document.createElement('li');
+  let txt = `${SIDE[p.s][0]} ${NAME[p.t]} ${sq(m.from)}→${sq(m.to)}`;
+  if (m.shove) txt += ` shoves ${m.n}`;
+  if (m.fall) { txt += `, ${SIDE[m.fall.s]} ${NAME[m.fall.t]} falls`; li.className = 'fall'; }
+  li.textContent = txt;
+  $('log').appendChild(li); $('log').scrollTop = 1e9;
+}
+
+function play(m) {
+  history.push(state);
+  logMove(state, m);
+  state = apply(state, m);
+  selected = null; legal = [];
+  if (state.winner === null && genMoves(state, state.turn).length === 0) { state.winner = 1 - state.turn; state.reason = 'stuck'; }
+  render();
+  maybeAI();
+}
+
+function maybeAI() {
+  if (state.winner !== null || isHumanTurn()) return;
+  busy = true; render();
+  aiTimer = setTimeout(() => {
+    const m = chooseMove(state, $('level').value);
+    busy = false; aiTimer = null;
+    if (m) play(m);
+  }, 380);
+}
+
+function onCell(i) {
+  if (busy || state.winner !== null || !isHumanTurn()) return;
+  if (selected !== null) {
+    const m = legal.find(m => m.from === selected && m.to === i);
+    if (m) { play(m); return; }
+  }
+  const p = state.cells[i];
+  if (p && p.s === state.turn && i !== selected) {
+    selected = i; legal = genMoves(state, state.turn).filter(m => m.from === i);
+  } else { selected = null; legal = []; }
+  render();
+}
+
+function newGame() {
+  clearTimeout(aiTimer); busy = false;
+  state = initialState(); history = []; selected = null; legal = [];
+  for (const el of els.values()) el.remove(); els.clear();
+  $('log').innerHTML = '';
+  buildTiles(); render(); maybeAI();
+}
+
+$('newBtn').onclick = newGame;
+$('mode').onchange = newGame;
+$('undoBtn').onclick = () => {
+  if (busy || !history.length) return;
+  // Step back one move; against the computer, keep going until it's the human's turn again.
+  do { state = history.pop(); $('log').lastChild?.remove(); }
+  while (history.length && !isHumanTurn());
+  selected = null; legal = [];
+  render(); maybeAI();
+};
+
+$('ptable').innerHTML = [
+  [T.CROWN, 'Crown, weight 2. Steps one square in any direction. Keep it away from the edge.'],
+  [T.RAM, 'Ram, weight 3. Slides any distance in a straight line along a row or column. The strongest pusher.'],
+  [T.RIDER, 'Rider, weight 2. Slides any distance diagonally.'],
+  [T.LEAPER, 'Leaper, weight 1. Jumps exactly two squares in any direction, over anything in between.'],
+  [T.SCOUT, 'Scout, weight 1. Steps one square along a row or column, forward or back.'],
+].map(([t, d]) => `${iconFor(t, SUN)}<span>${d}</span>`).join('');
+
+newGame();
+</script>
+</body>
+</html>
