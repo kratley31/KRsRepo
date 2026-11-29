@@ -19,6 +19,9 @@ with an underscore, so nothing here appears on the live site.
   with the engine's own replay. It found the bug where the Throne's waking
   pulse swallowed presses on the squares around it. Run it after changing anything that
   animates or overlays the board.
+- `monkey_test.js [seed] [steps] [desktop|phone]`: presses squares, buttons, menus and keys at
+  random and checks what must always hold (no page errors, one piece a square, a new game still
+  plays afterwards). Ten seeds of 500 steps were clean.
 - `match.js`: computer-vs-computer matches for balance and for trying rule changes.
 - `make_puzzles.js`: finds new puzzles (see the log below).
 
