@@ -67,7 +67,7 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 @media (max-width:860px) and (orientation:landscape) and (max-height:560px){
   header{padding:6px 16px 0} h1{font-size:20px} .tag{display:none}
   main{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"board status" "board controls" "board info";gap:10px 16px;padding-top:6px}
-  .board-wrap{width:calc(100vh - 52px);min-width:240px}
+  .board-wrap{width:calc(100vh - 52px);width:calc(100dvh - 52px);min-width:240px}
 }
 
 /* ---------- board ---------- */
@@ -75,14 +75,15 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
   box-shadow:0 10px 30px rgba(0,0,0,.25) inset}
 @media (max-width:520px){.abyss{padding:4.5%;border-radius:14px}}
 /* On wide screens keep the whole board in view without scrolling. */
-@media (min-width:861px){.board-wrap{max-width:max(380px, calc(100vh - 150px));margin:0 auto}}
+@media (min-width:861px){.board-wrap{max-width:max(380px, calc(100vh - 150px));max-width:max(380px, calc(100dvh - 150px));margin:0 auto}}
 /* As the edge crumbles the view closes in, so the squares that are left grow. */
 .board{position:relative;width:100%;aspect-ratio:1/1;max-width:640px;margin:0 auto;scale:var(--zoom,1);transition:scale .9s ease .5s}
 .booting .board{transition:none}
 .board.quake{animation:quake .55s linear}
 @keyframes quake{10%{translate:-3px 1px}25%{translate:3px -2px}40%{translate:-2px 2px}55%{translate:2px 1px}70%{translate:-1px -1px}85%{translate:1px 1px}}
-.tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
-.tile{all:unset;position:relative;cursor:pointer;background:var(--tile);border-radius:7px;margin:2px;
+.tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tile{all:unset;-webkit-tap-highlight-color:transparent;position:relative;cursor:pointer;background:var(--tile);border-radius:7px;margin:2px;
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.18), 0 3px 0 rgba(0,0,0,.28);
   transition:opacity .7s ease-in var(--d,0s), translate .7s ease-in var(--d,0s), scale .7s ease-in var(--d,0s), rotate .7s ease-in var(--d,0s), background-color .4s}
 .tile.edge{background:var(--tile-edge)}
@@ -186,7 +187,8 @@ main{max-width:1060px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px
 .tray svg{width:20px;height:20px;display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 label.field{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;flex:1;min-width:96px}
-select,button{font:inherit;border-radius:9px;padding:8px 12px;min-height:40px}
+select,button{font:inherit;border-radius:9px;padding:8px 12px;min-height:40px;touch-action:manipulation}
+@media (pointer:coarse){select{font-size:16px}}        /* smaller text makes iPhones zoom the page when a menu opens */
 select{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:100%}
 button{background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn);font-weight:700;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -387,6 +389,7 @@ function BrinkEngine(overrides) {
     finalDraw: 40,     // turns without a fall on the final board before a draw
     hold: 2,           // enemy turns a Crown must survive on the Throne
     throneFrom: 1,     // collapses before the Throne wakes
+    ownFallResets: true, // shoving your own piece off also restarts the crumble count
   }, overrides || {});
   const R = { NONE: 0, CROWN: 1, THRONE: 2, CRUMBLE: 3, BOTH: 4, CLOCK: 5, STUCK: 6 };
 
@@ -534,7 +537,7 @@ function BrinkEngine(overrides) {
     const next = 1 - side;
     let winner = NONE, reason = 0, quiet = P.quiet + 1, shrink = k;
     if (fell) {
-      quiet = 0;
+      if (RULES.ownFallResets || SIDE_OF[fell] !== side) quiet = 0;
       if (TYPE_OF[fell] === CROWN) { winner = side; reason = R.CROWN; }
     }
     // The edge crumbles: too long without a fall and the outer ring goes, with everything on it.

@@ -34,6 +34,10 @@ Things tried and dropped:
 - "No repeating a position" instead of the brace: also ended the draws, but it is invisible
   until it blocks a move, which is confusing. The brace is visible on the board.
 - One-turn Throne hold on the 3x3 board: no better than two turns once the brace existed.
+- Shoving your own piece off not restarting the crumble count (rule option `ownFallResets:
+  false`): games got a quarter shorter (58 turns against 77) but the first player won 171 of
+  296 decisive games, so it stays as it is. Computers do sacrifice a Scout to buy time about
+  once a game; that is part of the game.
 
 ## Balance numbers (final rules, matched computer players)
 
