@@ -43,8 +43,11 @@ Each difficulty level beats the one below it about 57 of 60. Expert at its real 
 
 ## Difficulty levels
 
-easy: looks 1 turn ahead, picks loosely among decent moves. normal: 2 turns. hard: 4 turns.
-expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
+LADDER in index.html has twelve rungs (turns looked ahead, and how far from the best move the
+computer may stray). In 80-game matches each rung beat the one below between 66% and 85% of the
+time. Easy, Normal, Hard and Expert are rungs 2, 6, 9 and 12. Auto, the default for new players,
+starts at rung 2 and moves up one after a win and down one after a loss.
+Expert thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 
 ## Log
 
@@ -71,9 +74,10 @@ expert: thinks for 1.2 seconds (usually 8 to 11 turns ahead).
 - Share links: "Copy a link to this game" in the move log puts the moves in the address
   (#g=..., two characters a move). Opening one shows that game in look-back; save() does
   nothing while it is open, and Done reloads the visitor's own game from storage.
+- Auto difficulty (see "Difficulty levels").
 
 ## Backlog (most valuable first)
 
-1. Installable on a phone home screen.
-2. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
-3. A level between Hard and Expert (the gap is wide: Expert won 20 of 20).
+1. More puzzle variety: none on the 3x3 board yet, few with Scout, Leaper or Rider keys.
+2. Installable on a phone home screen.
+3. Drag pieces as well as tap.

@@ -312,6 +312,7 @@ details summary{cursor:pointer;font-weight:700}
       </label>
       <label class="field">Difficulty
         <select id="level">
+          <option value="auto">Auto</option>
           <option value="easy">Easy</option>
           <option value="normal">Normal</option>
           <option value="hard">Hard</option>
@@ -933,9 +934,17 @@ const { NONE, DRAW, SUN, MOON, CENTER, NAME, WEIGHT, SIDE_OF, TYPE_OF, RING, RUL
 const SIDE = ['Sun', 'Moon'];
 const $ = id => document.getElementById(id);
 const tilesEl = $('tiles'), piecesEl = $('pieces'), boardEl = $('board');
-// How the computer thinks at each level: search depth or time, and how far from its best move it may stray.
-const LEVELS = { easy: { depth: 1, margin: 260 }, normal: { depth: 2, margin: 60 }, hard: { depth: 4, margin: 20 }, expert: { time: 1200, margin: 5 } };
-const LEVEL_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert' };
+// A ladder of twelve strengths: how many turns ahead the computer looks (or for how long it thinks), and how far
+// from its best move it may stray. Measured with _dev/match.js, each step beats the one below about three games in four.
+const LADDER = [
+  { depth: 1, margin: 400 }, { depth: 1, margin: 260 }, { depth: 1, margin: 120 },
+  { depth: 2, margin: 200 }, { depth: 2, margin: 120 }, { depth: 2, margin: 60 },
+  { depth: 3, margin: 60 }, { depth: 3, margin: 20 }, { depth: 4, margin: 20 },
+  { depth: 5, margin: 30 }, { depth: 6, margin: 10 }, { time: 1200, margin: 5 },
+];
+// The named levels are rungs of that ladder. Auto moves up a rung after a win and down after a loss.
+const LEVELS = { auto: null, easy: LADDER[1], normal: LADDER[5], hard: LADDER[8], expert: LADDER[11] };
+const LEVEL_NAME = { auto: 'Auto', easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 const START = E.initial();
 
 /* ================= state ================= */
@@ -950,14 +959,15 @@ let seen = false, lessonAt = 0, puzzleAt = 0;
 const solved = new Set();   // puzzles solved, by number
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
 let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
-let mode = 'ai-sun', level = 'normal', sound = true, danger = true, record = {};
+let mode = 'ai-sun', level = 'auto', autoStep = 2, sound = true, danger = true, record = {};
+const thinkOpts = () => level === 'auto' ? LADDER[autoStep - 1] : LEVELS[level];
 let flip = false, tiles = [], cursor = 45, nudged = [];
 const pieceEls = new Map();
 
 const KEY = 'brink.v2';
 function save() {
   if (shared) return;                                   // never write a shared game over the player's own
-  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved] })); } catch (e) { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, autoStep, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved] })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -1327,9 +1337,10 @@ function renderControls() {
   $('soundBtn').setAttribute('aria-pressed', sound ? 'true' : 'false');
   $('soundBtn').title = sound ? 'Sound is on' : 'Sound is off';
   $('level').disabled = mode === 'pvp';
-  const r = record[level];
-  $('record').textContent = (mode !== 'pvp' && r && (r.w || r.l || r.d))
-    ? `Against ${LEVEL_NAME[level]}: ${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ''}.` : '';
+  const r = record[level], tally = r && (r.w || r.l || r.d) ? `${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ''}.` : '';
+  $('record').textContent = mode === 'pvp' ? ''
+    : level === 'auto' ? `Auto difficulty is at level ${autoStep} of ${LADDER.length}. It goes up when you win and down when you lose. ${tally}`
+    : tally ? `Against ${LEVEL_NAME[level]}: ${tally}` : '';
 }
 
 function renderLog() {
@@ -1481,6 +1492,7 @@ function finish() {
     counted = true;
     const r = record[level] || (record[level] = { w: 0, l: 0, d: 0 });
     if (P.winner === DRAW) r.d++; else if (P.winner === hs) r.w++; else r.l++;
+    if (level === 'auto' && P.winner !== DRAW) autoStep = Math.max(1, Math.min(LADDER.length, autoStep + (P.winner === hs ? 1 : -1)));
     save(); renderControls();
   }
 }
@@ -1491,7 +1503,7 @@ function maybeAI() {
   if (lesson || shared || over() || isHumanTurn()) { busy = false; return; }
   busy = true; renderStatus(); renderControls();
   const P0 = P, t0 = performance.now();
-  ai.think(P, LEVELS[level]).then(r => {
+  ai.think(P, thinkOpts()).then(r => {
     if (P !== P0 || !busy) return;
     // Leave a beat so the player can follow their own move before the reply lands.
     aiTimer = setTimeout(() => { if (P !== P0) return; busy = false; commit(r.move); }, Math.max(0, 600 - (performance.now() - t0)));
@@ -1967,7 +1979,8 @@ $('ptable').innerHTML = [
 (function start() {
   const s = load();
   if (s.mode === 'ai-sun' || s.mode === 'ai-moon' || s.mode === 'pvp') mode = s.mode;
-  if (LEVELS[s.level]) level = s.level;
+  if (s.level in LEVELS) level = s.level;
+  if (Number.isInteger(s.autoStep) && s.autoStep >= 1 && s.autoStep <= LADDER.length) autoStep = s.autoStep;
   if (typeof s.sound === 'boolean') sound = s.sound;
   if (typeof s.danger === 'boolean') danger = s.danger;
   seen = !!s.seen || (Array.isArray(s.moves) && s.moves.length > 0);

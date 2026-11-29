@@ -51,7 +51,8 @@ async function newGame(pg) {
 
   /* ---- whole games, every mode ---- */
   let pg = await open(browser);
-  for (const [mode, level, seed] of [['ai-sun', 'easy', 5], ['ai-moon', 'normal', 6], ['ai-sun', 'hard', 7], ['pvp', 'normal', 8]]) {
+  ok(await pg.inputValue('#level') === 'auto' && /level 2 of 12/.test(await pg.textContent('#record')), 'a new player starts on Auto difficulty, level 2 of 12');
+  for (const [mode, level, seed] of [['ai-sun', 'auto', 5], ['ai-moon', 'normal', 6], ['ai-sun', 'hard', 7], ['pvp', 'normal', 8]]) {
     const rand = rng(seed);
     await pg.selectOption('#mode', mode);
     if (mode !== 'pvp') await pg.selectOption('#level', level);
@@ -68,7 +69,8 @@ async function newGame(pg) {
     ok(!stuck && await gameOver(pg), `${mode}/${level}: a whole game can be played to the end by clicking`);
     ok((await pg.textContent('#sub')).length > 5, `${mode}/${level}: the result is explained`);
     ok(await pg.locator('#againBtn').isVisible() && await pg.locator('#reviewBtn').isVisible(), `${mode}/${level}: Play again and Look back are offered`);
-    if (mode !== 'pvp') ok(/Against \w+: \d+ won, \d+ lost/.test(await pg.textContent('#record')), `${mode}/${level}: the result is added to the record`);
+    if (level === 'auto') ok(/level 1 of 12.*0 won, 1 lost/.test(await pg.textContent('#record')), 'after a loss Auto steps down a level and counts the game');
+    else if (mode !== 'pvp') ok(/Against \w+: \d+ won, \d+ lost/.test(await pg.textContent('#record')), `${mode}/${level}: the result is added to the record`);
   }
   // take back after the end, and reload
   await pg.click('#undoBtn'); await pg.waitForTimeout(200);
