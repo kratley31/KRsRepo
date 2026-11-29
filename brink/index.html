@@ -247,6 +247,11 @@ details summary{cursor:pointer;font-weight:700}
 .diagram i{background:var(--panel);display:grid;place-items:center}
 .diagram i.to::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--move)}
 .diagram i.me{background:var(--sun-ink)}
+.goals{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px}
+.goals li{display:flex;gap:8px;align-items:baseline;padding:3px 0;color:var(--muted)}
+.goals li::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--line);translate:0 1px}
+.goals li.got{color:var(--ink)}
+.goals li.got::before{background:var(--throne);border-color:var(--throne)}
 .log{max-height:200px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:8px 0 0;padding-left:34px}
 .log li.fall{color:var(--shove);font-weight:700}
 .log li button{all:unset;cursor:pointer;display:block;width:100%;border-radius:4px}
@@ -378,6 +383,12 @@ details summary{cursor:pointer;font-weight:700}
         </ul>
         <h3>The pieces</h3>
         <div class="ptable" id="ptable"></div>
+      </details>
+    </section>
+    <section class="card">
+      <details id="goalsBox">
+        <summary id="goalsHead">Goals</summary>
+        <ul class="goals" id="goals"></ul>
       </details>
     </section>
     <section class="card">
@@ -995,6 +1006,8 @@ let lesson = null;     // the lesson or puzzle in progress, if any: { kind, i, s
 let stash = null;      // the real game, set aside while lessons or puzzles run
 let seen = false, lessonAt = 0, puzzleAt = 0;
 const solved = new Set();   // puzzles solved, by number
+const earned = new Set();   // goals reached, by id
+let newGoals = [];          // goals reached by the game just finished, to mention in its result
 let peek = false;      // the selected piece is the other side's: show where it could go, nothing more
 let armed = -1;        // a square whose move loses at once, pressed once and waiting for a second press
 let mode = 'ai-sun', level = 'auto', autoStep = 2, sound = true, danger = true, record = {};
@@ -1005,7 +1018,7 @@ const pieceEls = new Map();
 const KEY = 'brink.v2';
 function save() {
   if (shared) return;                                   // never write a shared game over the player's own
-  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, autoStep, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved] })); } catch (e) { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, level, autoStep, sound, danger, record, counted, moves, seen, lessonAt, puzzleAt, solved: [...solved], goals: [...earned] })); } catch (e) { /* storage unavailable: play on without saving */ }
 }
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -1314,6 +1327,7 @@ function renderStatus() {
     if (st && st.say) lesson.said = st.say;
   } else if (done) {
     [head, sub] = resultText();
+    if (newGoals.length) sub += ` Goal${newGoals.length > 1 ? 's' : ''} reached: ${newGoals.map(g => g.text.toLowerCase()).join('; ')}.`;
     $('turnDot').className = 'dot ' + (P.winner === MOON ? 'moon' : 'sun');
     $('turnDot').hidden = P.winner === DRAW;
   } else {
@@ -1544,6 +1558,36 @@ function commit(m) {
   $('live').textContent = said;
 }
 
+/* ================= goals ================= */
+// Things to aim for. Each is checked with a few facts about what has just happened:
+//   w: a win against the computer, with rung (1-12), reason, side played, pieces lost
+//   or the running totals: puzzles solved, lessons finished, the Auto rung reached
+const GOALS = [
+  { id: 'lessons', text: 'Finish the lessons', test: f => f.lessons },
+  { id: 'win', text: 'Win a game against the computer', test: f => !!f.w },
+  { id: 'crown', text: 'Win by shoving their Crown off the board', test: f => f.w && f.w.reason === R.CROWN },
+  { id: 'throne', text: 'Win by holding the Throne', test: f => f.w && f.w.reason === R.THRONE },
+  { id: 'edge', text: 'Win because their Crown went down with the edge', test: f => f.w && f.w.reason === R.CRUMBLE },
+  { id: 'moon', text: 'Win playing Moon', test: f => f.w && f.w.side === MOON },
+  { id: 'tidy', text: 'Win having lost no more than two pieces', test: f => f.w && f.w.lost <= 2 },
+  { id: 'normal', text: 'Beat Normal, or level 6 on Auto', test: f => f.w && f.w.rung >= 6 },
+  { id: 'hard', text: 'Beat Hard, or level 9 on Auto', test: f => f.w && f.w.rung >= 9 },
+  { id: 'expert', text: 'Beat Expert, or level 12 on Auto', test: f => f.w && f.w.rung >= 12 },
+  { id: 'puzzles10', text: 'Solve ten puzzles', test: f => f.puzzles >= 10 },
+  { id: 'puzzlesAll', text: 'Solve every puzzle', test: f => f.puzzles >= PUZZLES.length },
+];
+// Check every goal not yet reached against these facts. Returns the newly reached ones.
+function checkGoals(facts) {
+  const got = GOALS.filter(g => !earned.has(g.id) && g.test(facts));
+  for (const g of got) earned.add(g.id);
+  if (got.length) { renderGoals(); save(); }
+  return got;
+}
+function renderGoals() {
+  $('goals').innerHTML = GOALS.map(g => `<li class="${earned.has(g.id) ? 'got' : ''}">${g.text}${earned.has(g.id) ? '<span class="sr"> (done)</span>' : ''}</li>`).join('');
+  $('goalsHead').textContent = `Goals (${earned.size} of ${GOALS.length})`;
+}
+
 function finish() {
   const hs = humanSide();
   if (hs === null) { play('win'); return; }
@@ -1552,8 +1596,14 @@ function finish() {
     counted = true;
     const r = record[level] || (record[level] = { w: 0, l: 0, d: 0 });
     if (P.winner === DRAW) r.d++; else if (P.winner === hs) r.w++; else r.l++;
+    if (P.winner === hs) {
+      // the rung just beaten, before Auto moves on from it
+      const rung = level === 'auto' ? autoStep : LADDER.indexOf(LEVELS[level]) + 1;
+      let mine = 0; for (let i = 0; i < 49; i++) if (P.b[i] && SIDE_OF[P.b[i]] === hs) mine++;
+      newGoals = checkGoals({ w: { rung, reason: P.reason, side: hs, lost: 10 - mine }, puzzles: solved.size });
+    }
     if (level === 'auto' && P.winner !== DRAW) autoStep = Math.max(1, Math.min(LADDER.length, autoStep + (P.winner === hs ? 1 : -1)));
-    save(); renderControls();
+    save(); renderControls(); renderStatus();
   }
 }
 
@@ -1767,7 +1817,7 @@ function lessonAdvance() {
   const st = lessonStep();
   if (!st) {
     lesson.done = true;
-    if (lesson.i === LESSONS.length - 1) lessonAt = 0;
+    if (lesson.i === LESSONS.length - 1) { lessonAt = 0; checkGoals({ lessons: true, puzzles: solved.size }); }
     render(); save();
     $('live').textContent = LESSONS[lesson.i].done;
     return;
@@ -1796,6 +1846,7 @@ function puzzleWon(Q, left) {
 function puzzleDone() {
   lesson.done = true; lesson.reveal = null;
   solved.add(lesson.i);
+  checkGoals({ puzzles: solved.size });
   if (lesson.i === PUZZLES.length - 1) puzzleAt = 0;
   play('win');
   render(); save();
@@ -1857,7 +1908,7 @@ function lessonTile(sq) {
 }
 
 function newGame() {
-  cancelAI(); reviewAt = null; coach = null;
+  cancelAI(); reviewAt = null; coach = null; newGoals = [];
   P = E.initial(); hist = []; moves = []; logLines = [];
   sel = -1; legal = []; hint = null; peek = false; armed = -1; counted = false;
   for (const el of pieceEls.values()) el.remove(); pieceEls.clear();
@@ -1869,7 +1920,7 @@ function newGame() {
 
 function undo() {
   if (!hist.length) return;
-  cancelAI(); reviewAt = null; coach = null;
+  cancelAI(); reviewAt = null; coach = null; newGoals = [];
   // Step back one move; against the computer, keep going until it is the player's turn again.
   do { P = hist.pop(); moves.pop(); logLines.pop(); } while (hist.length && !isHumanTurn());
   sel = -1; legal = []; hint = null; peek = false; armed = -1;
@@ -2121,10 +2172,12 @@ $('ptable').innerHTML = [
   if (Number.isInteger(s.lessonAt) && s.lessonAt >= 0 && s.lessonAt < LESSONS.length) lessonAt = s.lessonAt;
   if (Number.isInteger(s.puzzleAt) && s.puzzleAt >= 0 && s.puzzleAt < PUZZLES.length) puzzleAt = s.puzzleAt;
   if (Array.isArray(s.solved)) for (const i of s.solved) if (Number.isInteger(i) && i >= 0 && i < PUZZLES.length) solved.add(i);
+  if (Array.isArray(s.goals)) for (const id of s.goals) if (GOALS.some(g => g.id === id)) earned.add(id);
   if (s.record && typeof s.record === 'object') {
     for (const lv of Object.keys(LEVELS)) { const r = s.record[lv]; if (r) record[lv] = { w: r.w | 0, l: r.l | 0, d: r.d | 0 }; }
   }
   $('mode').value = mode; $('level').value = level; $('dangerChk').checked = danger;
+  renderGoals();
   document.body.classList.add('booting');
   // A saved game is replayed move by move, stopping at anything that is not legal any more.
   // A link to someone else's game is shown instead, and the saved one is left alone.

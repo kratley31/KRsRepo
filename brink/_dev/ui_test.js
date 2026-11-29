@@ -174,9 +174,15 @@ async function newGame(pg) {
     let H = E.initial(); const other = [];                     // somebody else's finished game
     while (H.winner === E.NONE) { const r = E.think(H, { depth: 2, margin: 80, random: rand }); other.push(r.move); H = E.play(H, r.move); }
     const saved = JSON.stringify({ mode: 'pvp', level: 'normal', sound: false, danger: true, moves: own, seen: true });
-    const init = `try { if (!localStorage.getItem('brink.v2')) localStorage.setItem('brink.v2', ${JSON.stringify(saved)}); } catch (e) {}`;
-    pg = await open(browser, null, init, '#g=' + codeOf(other));
+    // The visitor's own game goes in through the page and a reload, so every later check reads what the page itself stored.
+    pg = await open(browser);
+    await pg.evaluate(v => localStorage.setItem('brink.v2', v), saved);
+    await pg.reload(); await pg.waitForTimeout(300);
+    ok(await turns(pg) === 3, 'test setup: the visitor has a game of their own, three turns in');
+    await pg.goto(PAGE_URL + '#g=' + codeOf(other)); await pg.waitForTimeout(300);        // same page, new address: no reload
     ok((await pg.textContent('#status')) === `Shared game: turn 0 of ${other.length}`, 'a shared link opens that game at its start');
+    await pg.reload(); await pg.waitForTimeout(300);                                       // and the same on a fresh load
+    ok((await pg.textContent('#status')) === `Shared game: turn 0 of ${other.length}`, 'and it opens the same way when the page loads with the link');
     ok(await pg.locator('#controlsCard').isHidden() && await turns(pg) === other.length, 'with its own move list, and the game controls out of the way');
     await pg.click('#rvNext'); await pg.waitForTimeout(300);
     ok((await pg.textContent('#status')).includes('turn 1 of'), 'it can be stepped through');
@@ -193,9 +199,8 @@ async function newGame(pg) {
     const clip = await pg.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     const box = await pg.locator('#shareBox').isVisible() ? await pg.inputValue('#shareBox') : '';
     ok(clip === want || box === want, 'Copy a link gives an address that encodes the game');
-    await pg.context().close();
     // a link that is not a game is ignored
-    pg = await open(browser, null, init, '#g=zzzz');
+    await pg.goto(PAGE_URL + '#g=zzzz'); await pg.reload(); await pg.waitForTimeout(300);
     ok(await turns(pg) === 3 && !(await pg.textContent('#status')).startsWith('Shared'), 'a broken link falls back to the visitor\u2019s own game');
     await pg.context().close();
   }
@@ -253,6 +258,7 @@ async function newGame(pg) {
   }
   await pg.click('#lsNext'); await pg.waitForTimeout(200);
   ok((await pg.textContent('#status')).startsWith('Your move') && await pg.locator('#controlsCard').isVisible() && await turns(pg) === 0, 'after the last lesson a real game starts');
+  ok((await pg.textContent('#goalsHead')) === 'Goals (1 of 12)', 'finishing the lessons is the first goal reached');
   // leaving lessons part-way gives the game back as it was
   await move(pg, 38, 31); await idle(pg);
   const mid = await turns(pg), piecesBefore = await pg.locator('.piece').count();
@@ -348,6 +354,33 @@ async function newGame(pg) {
       ok(await pg.locator('.mark .bang').count() === 0, 'warnings off: no badges');
       await tile(pg, found.to).click({ force: true }); await pg.waitForTimeout(150);
       ok(await turns(pg) === t0 + 1, 'warnings off: one press plays it');
+      await pg.context().close();
+    }
+  }
+
+  /* ---- goals ---- */
+  {
+    // A game Sun wins by shoving the Crown off, saved one move short so the test can make the winning move.
+    const rand = rng(17); let gm, last;
+    for (let tries = 0; tries < 60 && !last; tries++) {
+      let G = E.initial(); gm = [];
+      while (G.winner === E.NONE) { const r = E.think(G, G.turn === 0 ? { depth: 4, margin: 10, random: rand } : { depth: 1, margin: 250, random: rand }); gm.push(r.move); G = E.play(G, r.move); }
+      if (G.winner === 0 && G.reason === E.R.CROWN) last = E.describe(E.initial(), 0) && gm[gm.length - 1];
+    }
+    ok(!!last, 'test setup: a game Sun wins by shoving the Crown off');
+    if (last) {
+      const saved = JSON.stringify({ mode: 'ai-sun', level: 'easy', sound: false, danger: false, moves: gm.slice(0, -1), seen: true });
+      // Put the saved game in from the page itself and reload, so that later reloads really test what the page stored.
+      pg = await open(browser);
+      await pg.evaluate(v => localStorage.setItem('brink.v2', v), saved);
+      await pg.reload(); await pg.waitForTimeout(300);
+      ok((await pg.textContent('#goalsHead')) === 'Goals (0 of 12)' && await turns(pg) === gm.length - 1, 'goals start empty');
+      await move(pg, last & 63, (last >> 6) & 63); await pg.waitForTimeout(300);
+      ok((await pg.textContent('#status')) === 'You win!' && /Goals? reached: .*win a game against the computer/.test(await pg.textContent('#sub')), 'a first win is named as a goal reached');
+      const n = +(await pg.textContent('#goalsHead')).match(/\((\d+) of/)[1];
+      ok(n >= 2 && await pg.locator('#goals li.got').count() === n, 'the goals list ticks them off');
+      await pg.reload(); await pg.waitForTimeout(300);
+      ok((await pg.textContent('#goalsHead')) === `Goals (${n} of 12)`, 'and remembers them');
       await pg.context().close();
     }
   }

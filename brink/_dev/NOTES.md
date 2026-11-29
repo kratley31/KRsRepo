@@ -118,6 +118,9 @@ lesson wording are judged by the computer and by reading, not by watching player
   a shove target.
 - A Crown holding the Throne shows its progress as pips on the square, and a reply that leaves
   the player something urgent plays a soft warning sound.
+- Goals: twelve things to aim for (GOALS), ticked off in their own panel and remembered.
+- Test note: a script injected before the page loads sees empty storage on a reload here, so
+  tests that reload must seed storage from the page itself (evaluate, then reload).
 - og-image.png is the link preview, with the same tags as the other pages on the site. To remake
   it: `node make_og.js`, then shrink the result to 1200x630 (for example with Pillow:
   `Image.open(f).convert('RGB').resize((1200, 630), Image.LANCZOS).save(f, optimize=True)`).
@@ -137,4 +140,3 @@ Cannot be done where this was built:
 Small ideas, none pressing:
 - A written explanation for each puzzle's answer.
 - A lesson on sacrificing a Scout to restart the crumble count.
-- Achievements (win by Throne, solve every puzzle, beat each level).
