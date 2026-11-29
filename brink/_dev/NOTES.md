@@ -19,6 +19,9 @@ with an underscore, so nothing here appears on the live site.
   with the engine's own replay. It found the bug where the Throne's waking
   pulse swallowed presses on the squares around it. Run it after changing anything that
   animates or overlays the board.
+- `a11y_test.js`: home-made accessibility checks, part of run_all: every visible control has a
+  name, and all text meets the usual contrast minimum against what is behind it, in light and
+  dark mode and in each mode of the page. (Lighthouse could not be run where this was built.)
 - `monkey_test.js [seed] [steps] [desktop|phone]`: presses squares, buttons, menus and keys at
   random and checks what must always hold (no page errors, one piece a square, a new game still
   plays afterwards). Ten seeds of 500 steps were clean.

@@ -2,7 +2,7 @@
 const { spawnSync } = require('child_process');
 const quick = process.argv.includes('--quick');
 let failed = 0;
-for (const f of ['engine_test.js', 'rules_test.js', ...(quick ? [] : ['puzzles_test.js', 'ui_test.js'])]) {
+for (const f of ['engine_test.js', 'rules_test.js', ...(quick ? [] : ['puzzles_test.js', 'ui_test.js', 'a11y_test.js'])]) {
   const r = spawnSync(process.execPath, [f], { cwd: __dirname, stdio: 'inherit' });
   if (r.status !== 0) failed++;
 }
