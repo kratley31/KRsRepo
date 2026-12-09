@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audiobook AI — Every character, their own voice</title>
+<meta name="description" content="Audiobook AI is a Mac app that turns DRM-free ebooks and court or deposition transcripts into full-cast audiobooks. Claude writes the cast script, you review it, and a distinct voice performs every character. Exports chaptered .m4b.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="canonical" href="https://sottoapps.com/audiobookai/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Audiobook AI — Every character, their own voice">
+<meta property="og:description" content="A Mac app that turns DRM-free ebooks and court transcripts into full-cast audiobooks. Free trial; $39 once.">
+<meta property="og:url" content="https://sottoapps.com/audiobookai/">
+<meta property="og:image" content="https://sottoapps.com/audiobookai/img/review.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#09090C;
+    --bg-2:#0D0D12;
+    --surface:#141419;
+    --surface-2:#1B1B22;
+    --hairline:#24242E;
+    --ink:#F4F4F8;
+    --mute:#9C9CAC;
+    --mute-2:#63636F;
+    --blue:#3E74FF;
+    --blue-soft:rgba(62,116,255,.14);
+    --indigo:#5B5BD6;
+    --amber:#E8973F;
+    --amber-soft:rgba(232,151,63,.15);
+    --rose:#D9677F;
+    --teal:#3FB8A6;
+    --shadow:0 30px 80px -28px rgba(0,0,0,.85);
+    --sans:"Hanken Grotesk",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+    --step--1:.8rem;
+    --step-0:1.06rem;
+    --step-1:1.28rem;
+    --step-2:1.7rem;
+    --step-3:clamp(1.9rem,4vw,2.6rem);
+    --step-4:clamp(2.5rem,6.5vw,4.6rem);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--bg)}
+  .page{
+    background:
+      radial-gradient(120% 80% at 82% -6%, rgba(232,151,63,.09), transparent 46%),
+      radial-gradient(90% 70% at 4% 4%, rgba(91,91,214,.08), transparent 44%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:var(--step-0);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .wrap{width:100%;max-width:1140px;margin-inline:auto;padding-inline:clamp(20px,5vw,56px)}
+  section{position:relative}
+  h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.02;margin:0;text-wrap:balance}
+  p{margin:0}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+
+  .eyebrow{
+    font-family:var(--mono);font-size:var(--step--1);font-weight:600;
+    letter-spacing:.24em;text-transform:uppercase;color:var(--amber);margin:0 0 1.1rem;
+  }
+  .eyebrow.blue{color:var(--blue)}
+
+  /* ---------- NAV ---------- */
+  .nav{max-width:1140px;margin:0 auto;padding:22px clamp(20px,5vw,56px);
+       display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:.72rem;
+       font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute-2);
+       position:relative;z-index:3}
+  .nav a{color:var(--amber);text-decoration:none}
+  .nav .sep{opacity:.5}
+
+  /* ---------- HERO ---------- */
+  .hero{padding-block:clamp(30px,6vh,64px) clamp(48px,8vh,96px)}
+  .hero__grid{display:grid;gap:clamp(38px,6vw,72px);align-items:center;grid-template-columns:1fr}
+  @media(min-width:920px){.hero__grid{grid-template-columns:1fr 1fr}}
+  .hero__grid>*,.court__grid>*,.sotto__grid>*,.pricing__grid>*{min-width:0}
+  .wordmark{font-size:clamp(1.15rem,2vw,1.35rem);font-weight:800;letter-spacing:-.01em;color:var(--mute);margin:0 0 1rem}
+  .wordmark .dot{color:var(--amber)}
+  .hero h1{font-size:var(--step-4)}
+  .hero h1 .soft{color:var(--mute-2)}
+  .lede{font-size:var(--step-1);color:var(--mute);max-width:40ch;margin:1.3rem 0 0;font-weight:500}
+  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:2rem}
+  .buy{display:inline-flex;align-items:center;gap:12px;background:var(--ink);color:#0a0a0a;
+    padding:13px 22px 13px 18px;border-radius:14px;text-decoration:none;font-weight:700;
+    transition:transform .18s ease;box-shadow:var(--shadow)}
+  .buy:hover{transform:translateY(-2px)}
+  .buy small{display:block;font-size:.6rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.6;line-height:1}
+  .buy b{font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
+  .buy svg{width:22px;height:22px;flex:none}
+  .buy--alt{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid var(--hairline)}
+  .buy--alt:hover{border-color:var(--amber)}
+  .ghost{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;
+    font-weight:700;font-size:.98rem;padding:12px 4px;border-bottom:2px solid transparent;transition:border-color .2s}
+  .ghost:hover{border-color:var(--amber)}
+  .note{font-family:var(--mono);font-size:.72rem;color:var(--mute-2);letter-spacing:.03em}
+
+  /* script-review window mock */
+  .demo{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .win{width:100%;max-width:520px;background:linear-gradient(170deg,#1a1a22,#101016);border-radius:16px;
+    box-shadow:var(--shadow),0 0 0 1px rgba(255,255,255,.06) inset;overflow:hidden}
+  .win__bar{display:flex;align-items:center;gap:7px;padding:12px 14px;border-bottom:1px solid var(--hairline)}
+  .win__bar i{width:11px;height:11px;border-radius:50%;background:#3a3a46}
+  .win__bar i:nth-child(1){background:#ff5f57}.win__bar i:nth-child(2){background:#febc2e}.win__bar i:nth-child(3){background:#28c840}
+  .win__bar span{margin-left:10px;font-family:var(--mono);font-size:.68rem;color:var(--mute-2);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lines{list-style:none;margin:0;padding:10px}
+  .line{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start;padding:9px 10px;border-radius:10px;
+    font-size:.88rem;line-height:1.45;transition:background .35s ease}
+  .line .who{font-family:var(--mono);font-size:.64rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+    padding:4px 7px;border-radius:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .line .txt{color:var(--mute)}
+  .line .dir{display:block;font-family:var(--mono);font-size:.62rem;color:var(--mute-2);margin-top:3px;letter-spacing:.03em}
+  .line.is-on{background:rgba(255,255,255,.05)}
+  .line.is-on .txt{color:var(--ink)}
+  .line.flag{box-shadow:inset 3px 0 0 var(--amber)}
+  .w-narr{background:var(--surface-2);color:var(--mute)}
+  .w-a{background:rgba(62,116,255,.16);color:#8fb0ff}
+  .w-b{background:rgba(217,103,127,.16);color:#f0a2b3}
+  .w-c{background:rgba(63,184,166,.16);color:#86ddd0}
+  .demo figcaption{font-family:var(--mono);font-size:.72rem;letter-spacing:.03em;color:var(--mute-2);text-align:center}
+
+  /* ---------- STEPS ---------- */
+  .steps{padding-block:clamp(56px,10vh,120px);border-top:1px solid var(--hairline);
+    background:linear-gradient(180deg,rgba(232,151,63,.05),transparent 40%)}
+  .steps h2{font-size:var(--step-3);max-width:22ch;margin-bottom:.6rem}
+  .steps .sub{color:var(--mute);max-width:54ch;margin-bottom:28px}
+  .step-grid{display:grid;gap:14px;grid-template-columns:1fr;counter-reset:step}
+  @media(min-width:700px){.step-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1040px){.step-grid{grid-template-columns:repeat(4,1fr)}}
+  .step{background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:22px 20px 24px;counter-increment:step}
+  .step::before{content:"0" counter(step);display:block;font-family:var(--mono);font-size:.74rem;font-weight:600;letter-spacing:.14em;color:var(--amber);margin-bottom:14px}
+  .step b{display:block;font-size:1.12rem;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+  .step span{color:var(--mute);font-size:.94rem}
+  .export-strip{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;
+    border:1px dashed var(--hairline);border-radius:14px;padding:14px 18px;color:var(--mute);font-size:.94rem}
+  .export-strip .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+    background:var(--surface-2);border-radius:6px;padding:4px 8px}
+
+  /* ---------- TRANSCRIPTS ---------- */
+  .court{padding-block:clamp(56px,10vh,120px);border-top:1px solid var(--hairline)}
+  .court__grid{display:grid;gap:clamp(32px,5vw,64px);grid-template-columns:1fr;align-items:center}
+  @media(min-width:920px){.court__grid{grid-template-columns:1fr 1fr}}
+  .court h2{font-size:var(--step-3);max-width:20ch;margin-bottom:1.2rem}
+  .court .body{display:grid;gap:1rem;color:var(--mute);max-width:56ch}
+  .court .body strong{color:var(--ink)}
+  .court ul{margin:.4rem 0 0;padding-left:1.1rem;display:grid;gap:.45rem}
+  .court li::marker{color:var(--amber)}
+  .paper{background:#F3F0E8;color:#1d1c1a;border-radius:6px;box-shadow:var(--shadow);padding:22px 22px 22px 0;
+    font-family:"Courier New",ui-monospace,monospace;font-size:.8rem;line-height:1.75;position:relative;overflow:hidden}
+  .paper::before{content:"";position:absolute;top:0;bottom:0;left:44px;border-left:1px solid #d9a3a3}
+  .paper ol{margin:0;padding-left:52px;counter-reset:ln}
+  .paper li{list-style:none;position:relative;white-space:pre-wrap}
+  .paper li::before{counter-increment:ln;content:counter(ln);position:absolute;left:-46px;width:30px;text-align:right;color:#8b877d}
+  .paper .chip{font-family:var(--mono);font-size:.6rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px;margin-right:6px;vertical-align:1px}
+  .paper .c-atty{background:#dbe5ff;color:#244eb8}
+  .paper .c-wit{background:#d5f1ec;color:#1d7568}
+  .paper .c-judge{background:#f5ddc4;color:#8a4b12}
+  .paper .c-opp{background:#f6d9e0;color:#9b3149}
+  @media(max-width:480px){.paper{font-size:.66rem;padding-right:12px}.paper .chip{font-size:.52rem;padding:1px 4px}.line{grid-template-columns:78px 1fr}}
+  .paper-cap{margin-top:12px;font-family:var(--mono);font-size:.72rem;color:var(--mute-2);text-align:center}
+
+
+  /* ---------- SCREENSHOTS ---------- */
+  .shots{padding-block:clamp(56px,10vh,110px);border-top:1px solid var(--hairline)}
+  .shots h2{font-size:var(--step-3);max-width:22ch;margin-bottom:.6rem}
+  .shots .sub{color:var(--mute);max-width:54ch;margin-bottom:28px}
+  .shot{margin:0 0 clamp(28px,5vh,44px)}
+  .shot img{width:100%;height:auto;border-radius:12px;box-shadow:var(--shadow),0 0 0 1px rgba(255,255,255,.08)}
+  .shot figcaption{margin-top:14px;color:var(--mute);font-size:.95rem;max-width:70ch}
+  .shot figcaption b{color:var(--ink)}
+  .shot-row{display:grid;gap:clamp(20px,3vw,32px);grid-template-columns:1fr}
+  @media(min-width:860px){.shot-row{grid-template-columns:1fr 1fr}}
+
+  /* ---------- FEATURE GRID ---------- */
+  .power{padding-block:clamp(56px,10vh,110px);border-top:1px solid var(--hairline)}
+  .power h2{font-size:var(--step-3);max-width:22ch;margin-bottom:.5rem}
+  .power .sub{color:var(--mute);max-width:52ch;margin-bottom:22px}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+  @media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:20px;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:var(--amber);transform:translateY(-3px)}
+  .card .ic{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+  .card .ic svg{width:19px;height:19px;color:var(--amber)}
+  .card b{display:block;font-weight:700;margin-bottom:4px}
+  .card span{color:var(--mute);font-size:.9rem}
+
+  /* ---------- PRICING ---------- */
+  .pricing{padding-block:clamp(56px,10vh,120px);border-top:1px solid var(--hairline);
+    background:linear-gradient(180deg,rgba(91,91,214,.05),transparent 50%)}
+  .pricing__grid{display:grid;gap:clamp(28px,4vw,48px);grid-template-columns:1fr;align-items:start}
+  @media(min-width:920px){.pricing__grid{grid-template-columns:1fr 1.05fr}}
+  .pricing h2{font-size:var(--step-3);max-width:18ch;margin-bottom:1rem}
+  .pricing .body{color:var(--mute);max-width:48ch;display:grid;gap:1rem}
+  .pricing .body strong{color:var(--ink)}
+  .price-card{background:var(--surface);border:1px solid var(--hairline);border-radius:20px;padding:clamp(22px,4vw,34px);box-shadow:var(--shadow)}
+  .price-card .label{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute-2)}
+  .price{display:flex;align-items:baseline;gap:10px;margin:.5rem 0 .2rem}
+  .price b{font-size:clamp(2.6rem,6vw,3.4rem);font-weight:900;letter-spacing:-.03em}
+  .price span{color:var(--mute);font-weight:600}
+  .price-card ul{list-style:none;margin:1.2rem 0 1.6rem;padding:0;display:grid;gap:.6rem}
+  .price-card li{display:flex;gap:10px;color:var(--mute);font-size:.96rem}
+  .price-card li svg{flex:none;width:18px;height:18px;margin-top:3px;color:var(--amber)}
+  .price-card .buy{width:100%;justify-content:center}
+  .price-card .fine{margin-top:1rem;font-size:.82rem;color:var(--mute-2)}
+
+  /* ---------- SOTTO ---------- */
+  .sotto{padding-block:clamp(56px,10vh,120px);border-top:1px solid var(--hairline)}
+  .sotto__grid{display:grid;gap:clamp(32px,5vw,64px);grid-template-columns:1fr;align-items:center}
+  @media(min-width:860px){.sotto__grid{grid-template-columns:.8fr 1.2fr}}
+  .sotto h2{font-size:var(--step-3);max-width:18ch;margin-bottom:1rem}
+  .sotto .body{color:var(--mute);max-width:52ch;display:grid;gap:1rem}
+  .sotto .body strong{color:var(--ink)}
+  .flow{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,22px);flex-wrap:wrap}
+  .flow .node{background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px 18px;text-align:center;min-width:120px}
+  .flow .node b{display:block;font-weight:800}
+  .flow .node span{font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;color:var(--mute-2);text-transform:uppercase}
+  .flow .node.file b{font-family:var(--mono);color:var(--amber)}
+  .flow .arrow{color:var(--mute-2);font-size:1.3rem}
+  .store-link{display:inline-flex;align-items:center;gap:10px;margin-top:.4rem;color:var(--ink);font-weight:700;text-decoration:none;border-bottom:2px solid var(--blue);padding-bottom:2px;width:fit-content}
+
+  /* ---------- CLOSING ---------- */
+  .foot{padding-block:clamp(64px,12vh,130px);border-top:1px solid var(--hairline);text-align:center}
+  .foot h2{font-size:clamp(2.4rem,8vw,4.6rem);font-weight:800;letter-spacing:-.03em}
+  .foot h2 .dot{color:var(--amber)}
+  .foot .tag{color:var(--mute);font-size:var(--step-1);margin-top:.6rem;font-weight:500}
+  .foot .cta-row{justify-content:center}
+  .foot .links{display:flex;gap:8px 26px;flex-wrap:wrap;justify-content:center;margin-top:2.6rem;
+    font-family:var(--mono);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute-2)}
+  .foot .links a{text-decoration:none;color:var(--mute-2);transition:color .2s}
+  .foot .links a:hover{color:var(--amber)}
+  .foot .fine{margin-top:1.8rem;color:var(--mute-2);font-size:.78rem;max-width:62ch;margin-inline:auto}
+
+  a:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+  @media(prefers-reduced-motion:reduce){*{transition-duration:.001ms !important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <nav class="nav" aria-label="Sottoapps">
+    <a href="/">Sottoapps</a><span class="sep" aria-hidden="true">/</span><span>Audiobook&nbsp;AI</span>
+  </nav>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero__grid">
+        <div>
+          <p class="wordmark">audiobook ai<span class="dot">.</span></p>
+          <h1>Every character, <span class="soft">their own voice.</span></h1>
+          <p class="lede">A Mac app that turns your DRM-free ebooks, and court and deposition transcripts, into full-cast audiobooks, exported as a chaptered .m4b.</p>
+          <div class="cta-row">
+            <a class="buy" href="https://github.com/kratley31/sotto-releases/releases/download/audiobookai/AudiobookAI.dmg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              <span><small>Free trial · 7&nbsp;MB</small><b>Download for Mac</b></span>
+            </a>
+            <a class="buy buy--alt" href="https://buy.polar.sh/polar_cl_WouschH1N8URXgFEPtvGgMAqOALsXQxluYQgX2xnjb7">
+              <span><small>One-time</small><b>Buy · $39</b></span>
+            </a>
+          </div>
+          <p class="note" style="margin-top:1.2rem">macOS 15 or later · Apple silicon and Intel · <a href="#how">How it works ↓</a></p>
+        </div>
+
+        <!-- script review mock -->
+        <figure class="demo">
+          <div class="win" aria-hidden="true">
+            <div class="win__bar"><i></i><i></i><i></i><span>The Lighthouse Keeper · Chapter 3 · Script</span></div>
+            <ol class="lines" id="lines">
+              <li class="line"><span class="who w-narr">Narrator</span><span class="txt">The lamp room smelled of salt and kerosene when Mara finally reached the top.</span></li>
+              <li class="line"><span class="who w-a">Mara</span><span class="txt">“You kept it burning. All this time?”<span class="dir">quiet · disbelieving</span></span></li>
+              <li class="line"><span class="who w-b">Halloran</span><span class="txt">“Someone had to. The ships don't stop because the keeper's tired.”<span class="dir">gruff · weary</span></span></li>
+              <li class="line flag"><span class="who w-c">Eli</span><span class="txt">“Then let me take the next watch.”<span class="dir">earnest · check speaker</span></span></li>
+              <li class="line"><span class="who w-narr">Narrator</span><span class="txt">Halloran looked at the boy for a long moment, and then, slowly, he nodded.</span></li>
+            </ol>
+          </div>
+          <figcaption>Claude writes the script. You check who says what. Every voice is different.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section class="steps" id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>From a book on your Mac to a cast in your ears.</h2>
+      <p class="sub">Not one narrator reading everything in the same voice. Audiobook AI casts the book, then performs it.</p>
+      <div class="step-grid">
+        <div class="step"><b>Import</b><span>EPUB, PDF, Word, RTF, HTML, Markdown or plain text. Chapters come from the book's own table of contents; title pages and page numbers are cleaned away.</span></div>
+        <div class="step"><b>Claude writes the cast script</b><span>Claude reads each chapter and marks every line as narration, dialogue or thought, names the speaker, and notes how it should be delivered. Every line is matched back to the original text, so nothing is paraphrased or left out.</span></div>
+        <div class="step"><b>You review</b><span>Lines Claude was unsure about are highlighted. Fix a speaker from a menu, split or merge lines, assign a whole run at once, or review with the keyboard alone.</span></div>
+        <div class="step"><b>Distinct voices perform</b><span>Give every character a voice: built-in Apple voices, free offline local voices, a voice designed from a description, your own recording, or ElevenLabs and OpenAI.</span></div>
+      </div>
+      <div class="export-strip">
+        <span class="tag">.m4b</span>
+        <span>Export the whole book with chapter markers and cover art. It opens in Apple Books, Sotto, or any audiobook player. M4A, MP3 and one file per chapter are there too.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRANSCRIPTS ================= -->
+  <section class="court" id="transcripts">
+    <div class="wrap">
+      <div class="court__grid">
+        <div>
+          <p class="eyebrow blue">Court &amp; deposition transcripts</p>
+          <h2>Listen to the record, not just read it.</h2>
+          <div class="body">
+            <p>Drop in a trial or deposition transcript as a PDF or text file. Audiobook AI recognises the numbered-line layout, strips the line numbers, and reads the <strong>appearances page</strong> to cast each attorney and their side.</p>
+            <p>Speaker labels and Q/A turns are assigned to the judge, every attorney and every witness <strong>automatically, on your Mac</strong>, with no AI call and no cost. Chapters follow the proceedings and each witness's examinations, so you can skip straight to the cross.</p>
+            <ul>
+              <li>Review a day of testimony on the commute or at the gym.</li>
+              <li>Follow who said what without keeping your eyes on the page.</li>
+              <li>Diagnostics show which lines the parser probably misread, with layout switches for different court reporters' formats.</li>
+            </ul>
+          </div>
+        </div>
+        <figure style="margin:0">
+          <div class="paper" aria-label="Example transcript page with speakers labelled">
+            <ol>
+              <li><span class="chip c-atty">Ms. Reyes</span>Q.  And where were you standing</li>
+              <li>    when the truck came through?</li>
+              <li><span class="chip c-wit">Witness</span>A.  By the loading dock, near the</li>
+              <li>    east gate.</li>
+              <li><span class="chip c-opp">Mr. Cole</span>Objection. Foundation.</li>
+              <li><span class="chip c-judge">The Court</span>Overruled. You may answer.</li>
+              <li><span class="chip c-wit">Witness</span>A.  I could see the whole lot</li>
+              <li>    from there.</li>
+            </ol>
+          </div>
+          <figcaption class="paper-cap">Each participant gets a voice of their own.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCREENSHOTS ================= -->
+  <!-- Audio samples go here once there are exports to share: put them under /audiobookai/audio/. -->
+  <section class="shots" id="see">
+    <div class="wrap">
+      <p class="eyebrow">See it</p>
+      <h2>The app, as it is.</h2>
+      <p class="sub">Unretouched screenshots of the bundled sample story.</p>
+      <figure class="shot">
+        <img src="img/review.jpg" width="1600" height="928" loading="lazy"
+             alt="The script review screen. Each line of a chapter shows its speaker, whether it is narration or dialogue, an emotion and a delivery note. Two lines spoken by Tobias Wren are tinted orange and marked Medium confidence, so they stand out for checking.">
+        <figcaption><b>Review the script.</b> Every line names its speaker and how it should sound. Lines Claude was less sure about are tinted so you check those first.</figcaption>
+      </figure>
+      <div class="shot-row">
+        <figure class="shot">
+          <img src="img/cast.jpg" width="1600" height="928" loading="lazy"
+               alt="The Cast and Voices screen. Four characters, the Narrator, Ines Calder, Tobias Wren and Halloran, each with a short description written by Claude, a gender and age, and an assigned Apple voice with a speed slider and a play button.">
+          <figcaption><b>Cast the book.</b> Claude describes every character; you give each a voice and hear it before committing.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="img/produce.jpg" width="1600" height="928" loading="lazy"
+               alt="The Produce and Export screen, with sliders for the pauses between lines, paragraphs and after chapter titles, a switch to even out loudness between voices, and a pronunciation list where Claude suggests Ines as ee-NESS and Halloran as HAL-uh-run.">
+          <figcaption><b>Shape the performance.</b> Set the pauses, even out loudness, and accept pronunciations Claude suggests for invented names.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURE GRID ================= -->
+  <section class="power">
+    <div class="wrap">
+      <p class="eyebrow">The details</p>
+      <h2>Built for books that are hundreds of pages long.</h2>
+      <p class="sub">A long book is thousands of lines. These are what make fixing one of them cheap.</p>
+      <div class="grid">
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/></svg></span><b>Only changed lines re-render</b><span>Every voiced line is cached. Fix one and only that line is voiced again.</span></div>
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><b>Cost before you start</b><span>A token and dollar estimate before scripting, and an exact total afterwards.</span></div>
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span><b>Pronunciations</b><span>Claude flags invented names a voice would stumble on and suggests respellings you can hear first.</span></div>
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></span><b>Your own voices</b><span>Clone a voice from a short recording, design one from a description, or blend presets into a narrator.</span></div>
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="14" r="2" fill="currentColor"/><circle cx="18" cy="8" r="2" fill="currentColor"/></svg></span><b>Post-production</b><span>Noise clean-up, clarity, de-essing and loudness to Audible's ACX targets, applied per chapter.</span></div>
+        <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></span><b>Your books stay on your Mac</b><span>No account, no server of ours. Text goes only to the AI services you connect, when you ask.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRICING ================= -->
+  <section class="pricing" id="pricing">
+    <div class="wrap">
+      <div class="pricing__grid">
+        <div>
+          <p class="eyebrow">Pricing</p>
+          <h2>Buy it once. Bring your own voices.</h2>
+          <div class="body">
+            <p>Audiobook AI is a one-time purchase, sold directly as a download for your Mac. <strong>Try it first:</strong> without a license it voices and exports the first 30 minutes of any book, or one whole book shorter than that. Importing, scripting and review are never limited.</p>
+            <p><strong>Scripting uses Claude.</strong> Sign in with your existing Claude subscription, or use an Anthropic API key billed by usage; the app shows an estimate before every run. Court transcripts are attributed without Claude, for free.</p>
+            <p><strong>Voices can cost nothing.</strong> Apple voices and the local voices that install from inside the app are free and run offline. ElevenLabs and OpenAI are optional and use your own keys.</p>
+          </div>
+        </div>
+        <div class="price-card">
+          <span class="label">Audiobook AI for Mac</span>
+          <div class="price"><b>$39</b><span>one-time · 2 Macs</span></div>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Full-cast scripting with Claude sign-in or an API key</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Free offline local voices, voice cloning and voice design</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Court and deposition transcript mode</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Chaptered .m4b, M4A and MP3 export</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>No subscription and no account; updates included</li>
+          </ul>
+          <a class="buy" href="https://buy.polar.sh/polar_cl_WouschH1N8URXgFEPtvGgMAqOALsXQxluYQgX2xnjb7">
+            <span><small>Secure checkout</small><b>Buy Audiobook AI · $39</b></span>
+          </a>
+          <p class="fine">Checkout by Polar, the merchant of record, who handle payment and sales tax. Your license key arrives by email: paste it into Audiobook AI → Settings → License. One license covers two of your Macs.</p>
+          <p class="fine">Not sure yet? <a href="https://github.com/kratley31/sotto-releases/releases/download/audiobookai/AudiobookAI.dmg">Download the free trial</a>. Requires macOS 15 or later, on Apple silicon or Intel. Only DRM-free books can be imported.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SOTTO ================= -->
+  <section class="sotto" id="sotto">
+    <div class="wrap">
+      <div class="sotto__grid">
+        <div>
+          <p class="eyebrow blue">Take it with you</p>
+          <h2>Listen in Sotto on your iPhone or iPad.</h2>
+          <div class="body">
+            <p>Audiobook AI writes the chapter markers in the format Sotto reads, so every chapter of your book shows up the moment you open it. AirDrop the .m4b to your phone or save it to Files, then tap it.</p>
+            <p>Sotto is the studio's iPhone player: smart resume, a sleep timer that fades out, bookmarks that remember the words, and the option to <strong>hide covers and titles</strong> on the lock screen and CarPlay. Free to listen.</p>
+            <a class="store-link" href="https://apps.apple.com/app/sottoplayer/id6789617983">Get Sotto on the App Store →</a>
+          </div>
+        </div>
+        <div class="flow" aria-hidden="true">
+          <div class="node"><b>Audiobook AI</b><span>on your Mac</span></div>
+          <span class="arrow">→</span>
+          <div class="node file"><b>book.m4b</b><span>AirDrop · Files</span></div>
+          <span class="arrow">→</span>
+          <div class="node"><b>Sotto</b><span>on your iPhone</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CLOSING ================= -->
+  <footer class="foot">
+    <div class="wrap">
+      <h2>audiobook ai<span class="dot">.</span></h2>
+      <p class="tag">Every character, their own voice.</p>
+      <div class="cta-row">
+        <a class="buy" href="https://github.com/kratley31/sotto-releases/releases/download/audiobookai/AudiobookAI.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span><small>Free trial</small><b>Download for Mac</b></span></a>
+        <a class="ghost" href="#pricing">See pricing →</a>
+      </div>
+      <nav class="links" aria-label="Footer">
+        <a href="/audiobookai/privacy">Privacy</a><a href="/support/?app=audiobookai">Support</a><a href="https://github.com/kratley31/sotto-releases/releases/tag/audiobookai">All versions</a><a href="/sottoplayer">Sotto</a><a href="/">Sottoapps</a><a href="/accessibility.html#audiobookai">Accessibility</a>
+      </nav>
+      <p class="fine">Audiobook AI reads only DRM-free books. Narrating a book you own for your own listening is fine; distributing the result is not. Claude is a trademark of Anthropic; Audiobook AI is an independent app.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Walk the "now speaking" highlight down the mock script.
+  (function(){
+    var lines=document.querySelectorAll('#lines .line');
+    if(!lines.length) return;
+    var i=0;
+    function step(){
+      lines.forEach(function(l,j){ l.classList.toggle('is-on', j===i); });
+      i=(i+1)%lines.length;
+    }
+    step();
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(step,2200);
+  })();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accessibility &amp; text-only version — Sottoapps</title>
-<meta name="description" content="A plain-text, screen-reader-friendly version of everything on sottoapps.com — the studio, the Sotto and ListWise apps, support, and privacy — plus our accessibility statement and descriptions of every image.">
+<meta name="description" content="A plain-text, screen-reader-friendly version of everything on sottoapps.com — the studio, the Sotto, ListWise and Audiobook AI apps, support, and privacy — plus our accessibility statement and descriptions of every image.">
 <style>
   :root{
     --bg:#ffffff;
@@ -77,7 +77,7 @@
     <p class="meta"><a href="/">Sottoapps</a> &rsaquo; Accessibility</p>
     <h1>Accessibility &amp; text-only version</h1>
     <p class="lead">This is a plain-text version of everything on sottoapps.com, written for easy reading with a screen reader or other assistive technology — without decorative images, animation, or heavy visual styling.</p>
-    <p>Where the main website uses photos or interactive demos, this page describes them in words. All the information about our studio and our two apps — <strong>Sotto</strong> and <strong>ListWise</strong> — is gathered here on one page.</p>
+    <p>Where the main website uses photos or interactive demos, this page describes them in words. All the information about our studio and our three apps — <strong>Sotto</strong>, <strong>ListWise</strong> and <strong>Audiobook AI</strong> — is gathered here on one page.</p>
   </header>
 
   <nav class="toc" aria-label="On this page">
@@ -87,6 +87,7 @@
       <li><a href="#studio">About Sottoapps</a></li>
       <li><a href="#sotto">Sotto — private audio player</a></li>
       <li><a href="#listwise">ListWise — smarter shopping lists</a></li>
+      <li><a href="#audiobookai">Audiobook AI — full-cast audiobooks for Mac</a></li>
       <li><a href="#support">Support &amp; feedback</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#images">Descriptions of the images on the site</a></li>
@@ -126,10 +127,11 @@
     <section id="studio" aria-labelledby="studio-h">
       <h2 id="studio-h">About Sottoapps</h2>
       <p>Sottoapps is an independent app studio. We make small, careful apps for the things you do every day — built quiet, kept private.</p>
-      <p>We currently make two apps, both for iPhone and iPad:</p>
+      <p>We currently make three apps:</p>
       <ul>
-        <li><strong>Sotto</strong> — a private audio player for audiobooks, podcasts, and music.</li>
-        <li><strong>ListWise</strong> — a smarter shopping list that routes each item to the right store.</li>
+        <li><strong>Sotto</strong> — a private audio player for audiobooks, podcasts, and music, for iPhone and iPad.</li>
+        <li><strong>ListWise</strong> — a smarter shopping list that routes each item to the right store, for iPhone and iPad.</li>
+        <li><strong>Audiobook AI</strong> — a Mac app that turns ebooks and court transcripts into full-cast audiobooks.</li>
       </ul>
     </section>
 
@@ -225,20 +227,48 @@
       <p>Your personal lists, saved lists, templates, shopping history, budget entries, and scanned receipts stay on your device. Optional household sharing stores shared lists in your own Apple iCloud (which we cannot read). Voice input and receipt/list scanning run on-device. An optional “Share anonymized prices” feature (off by default) contributes anonymous price points to a shared database. ListWise does not track you, show ads, use third-party analytics, or sell data. Read the full <a href="/listwise/privacypolicy.html">ListWise privacy policy</a>.</p>
     </section>
 
+    <!-- ============ AUDIOBOOK AI ============ -->
+    <section id="audiobookai" aria-labelledby="audiobookai-h">
+      <h2 id="audiobookai-h">Audiobook AI — full-cast audiobooks for Mac</h2>
+      <p>Audiobook AI is a Mac app that turns DRM-free ebooks, and court and deposition transcripts, into full-cast audiobooks: every character gets their own voice. The result is exported as a chaptered .m4b audiobook file that opens in Apple Books, Sotto, or any audiobook player. Main page: <a href="/audiobookai">sottoapps.com/audiobookai</a>.</p>
+
+      <h3>How it works</h3>
+      <ol>
+        <li><strong>Import</strong> an EPUB, PDF, Word, RTF, HTML, Markdown or plain-text book. Chapters come from the book's own table of contents.</li>
+        <li><strong>Claude writes the cast script.</strong> Claude, Anthropic's AI, reads each chapter and marks every line as narration, dialogue or thought, names the speaker, and notes how it should be delivered. Every line is matched back to the original text, so nothing is paraphrased or left out.</li>
+        <li><strong>You review.</strong> Lines Claude was unsure about are highlighted. You can fix a speaker from a menu, split or merge lines, and review entirely with the keyboard.</li>
+        <li><strong>Distinct voices perform.</strong> Choose built-in Apple voices, free offline local voices, a voice designed from a written description, your own recording, or ElevenLabs and OpenAI voices.</li>
+      </ol>
+
+      <h3>Court and deposition transcripts</h3>
+      <p>Audiobook AI recognises the numbered-line layout of trial and deposition transcripts, removes the line numbers, and assigns each line to the judge, the attorneys and the witnesses on your Mac, without any AI service and at no cost. Chapters follow each witness's examinations.</p>
+
+      <h3>Audiobook AI pricing</h3>
+      <p>Free to try: without a license it voices and exports the first 30 minutes of any book, or one whole book shorter than that. A license is a one-time purchase of $39 for two of your Macs, with no subscription and no account. Checkout is handled by Polar; your license key arrives by email and goes in Audiobook AI's Settings, under License. Scripting uses your own Claude subscription or Anthropic API key; Apple voices and the local voices are free. Requires macOS 15 or later.</p>
+      <ul>
+        <li><a href="https://github.com/kratley31/sotto-releases/releases/download/audiobookai/AudiobookAI.dmg">Download the free trial</a> (a 7 MB disk image)</li>
+        <li><a href="https://buy.polar.sh/polar_cl_WouschH1N8URXgFEPtvGgMAqOALsXQxluYQgX2xnjb7">Buy a license from Polar</a></li>
+      </ul>
+
+      <h3>Audiobook AI privacy, in brief</h3>
+      <p>No account, no analytics and no server of our own. Books stay on your Mac; text goes only to the AI services you connect, when you ask. The app checks your license key with Polar about once a week, and checks for updates only if you allow it. Read the full <a href="/audiobookai/privacy">Audiobook AI privacy policy</a>.</p>
+    </section>
+
     <!-- ============ SUPPORT ============ -->
     <section id="support" aria-labelledby="support-h">
       <h2 id="support-h">Support &amp; feedback</h2>
-      <p>To report a problem or suggest a feature for either app, email <a href="mailto:info@sottoapps.com">info@sottoapps.com</a>, or use the <a href="/support">support form</a> on the main site (it opens a pre-filled message in your email app — nothing is sent until you press send).</p>
-      <p>For bug reports, it helps to include your device and iOS version and the steps to reproduce the problem. We only use your email address to reply to you.</p>
+      <p>To report a problem or suggest a feature for any of our apps, email <a href="mailto:info@sottoapps.com">info@sottoapps.com</a>, or use the <a href="/support">support form</a> on the main site (it opens a pre-filled message in your email app — nothing is sent until you press send).</p>
+      <p>For bug reports, it helps to include your device and its iOS or macOS version and the steps to reproduce the problem. We only use your email address to reply to you.</p>
     </section>
 
     <!-- ============ PRIVACY ============ -->
     <section id="privacy" aria-labelledby="privacy-h">
       <h2 id="privacy-h">Privacy</h2>
-      <p>Both apps are built to keep your data on your device. Full policies:</p>
+      <p>All three apps are built to keep your data on your device. Full policies:</p>
       <ul>
         <li><a href="/sottoplayer/privacy">Sotto privacy policy</a></li>
         <li><a href="/listwise/privacypolicy.html">ListWise privacy policy</a></li>
+        <li><a href="/audiobookai/privacy">Audiobook AI privacy policy</a></li>
       </ul>
       <p class="muted">The summaries above capture the key points; the linked policies are the authoritative, full versions.</p>
     </section>
@@ -252,6 +282,7 @@
       <ul>
         <li><strong>Sotto card:</strong> a dark, night-time panel with an animated audio equalizer — thin vertical bars in a warm ember colour rising and falling like a sound level meter.</li>
         <li><strong>ListWise card:</strong> a bright, daytime panel showing a simple three-row checklist with round blue checkboxes, two of them ticked.</li>
+        <li><strong>Audiobook AI card:</strong> a dark violet panel showing four lines of a script, each starting with a coloured speaker tag, suggesting a different voice for each line.</li>
       </ul>
 
       <h3>Sotto page</h3>
@@ -259,6 +290,16 @@
         <li><strong>Lock-screen demonstration (interactive):</strong> a phone showing a “now playing” card. In <em>Private</em> mode the cover art is blurred and the title and author are hidden behind a small lock (shield) icon. In <em>“What others would see”</em> mode the real cover art, the title “The Midnight Library”, and the author line “Matt Haig · Chapter 14” are visible. It demonstrates that you choose what appears on your lock screen.</li>
         <li><strong>Hero photo:</strong> Sotto shown on two phones — the audiobook player on one, and the “Listen privately” privacy screen on the other.</li>
         <li><strong>Showcase photo:</strong> three Sotto screens side by side — the Audiobooks Privacy settings, a now-playing screen with a custom cover, and the unified Library.</li>
+      </ul>
+
+      <h3>Audiobook AI page</h3>
+      <ul>
+        <li><strong>Script demonstration (animated):</strong> a Mac window titled “The Lighthouse Keeper · Chapter 3 · Script” with five lines, each tagged with its speaker: the Narrator, Mara, Halloran and Eli. Mara speaks quietly and disbelieving, Halloran gruff and weary; Eli's line is flagged for checking. A highlight moves from line to line as if each were being spoken. It stops moving if your system asks for reduced motion.</li>
+        <li><strong>Transcript example:</strong> a page of a deposition transcript with numbered lines, where each speaker (Ms. Reyes asking questions, the witness answering, Mr. Cole objecting, and the Court ruling) carries a coloured label.</li>
+        <li><strong>Screenshot — Review the script:</strong> the app's script review screen for the chapter “The Lamp at Marrow Point”. Each line shows its speaker, narration or dialogue, an emotion and a delivery note; two lines spoken by Tobias Wren are tinted orange as medium confidence, for checking.</li>
+        <li><strong>Screenshot — Cast the book:</strong> the Cast and Voices screen with four characters (the Narrator, Ines Calder, Tobias Wren and Halloran), each with a short description, gender and age, and an assigned voice.</li>
+        <li><strong>Screenshot — Shape the performance:</strong> the Produce and Export screen with sliders for pauses between lines and paragraphs, a switch to even out loudness, and pronunciation suggestions such as “Ines” as “ee-NESS”.</li>
+        <li><strong>Take it with you diagram:</strong> three boxes joined by arrows: Audiobook AI on your Mac, then a book.m4b file sent by AirDrop or Files, then Sotto on your iPhone.</li>
       </ul>
 
       <h3>ListWise page</h3>

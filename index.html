@@ -14,6 +14,7 @@
     --line:#2B2926;
     --ember:#E39B63;       /* Sotto's warmth */
     --blue:#3B82F6;        /* ListWise's blue */
+    --violet:#9D8CFF;      /* Audiobook AI's cast */
     --serif:ui-serif,"New York",Charter,Georgia,"Times New Roman",serif;
     --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
     --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
@@ -40,6 +41,7 @@
 
   .apps{display:grid;gap:20px;grid-template-columns:1fr;padding-bottom:clamp(48px,9vh,96px)}
   @media(min-width:760px){.apps{grid-template-columns:1fr 1fr}}
+  @media(min-width:1000px){.apps{grid-template-columns:repeat(3,1fr)}}
 
   .app{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;overflow:hidden;
     background:var(--ground-2);transition:transform .2s ease,border-color .2s ease}
@@ -47,6 +49,7 @@
   .app:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   .app--sotto:hover{border-color:var(--ember)}
   .app--list:hover{border-color:var(--blue)}
+  .app--abai:hover{border-color:var(--violet)}
 
   .world{height:190px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:20px}
   /* Sotto world — nocturnal */
@@ -65,16 +68,33 @@
   .world--list .rows .r:nth-child(2) .l{width:44%;background:#dcdfd3}
   .world--list .rows .r:nth-child(3) .l{width:64%;background:#dcdfd3}
 
+  /* Audiobook AI world — a script with a speaker per line */
+  .world--abai{background:radial-gradient(120% 90% at 80% 0%,#2a2540,transparent 60%),linear-gradient(180deg,#17151f,#0e0d13)}
+  .world--abai .script{position:absolute;inset:24px 22px auto 22px;display:grid;gap:10px}
+  .world--abai .script .r{display:flex;align-items:center;gap:10px}
+  .world--abai .script .s{width:46px;height:14px;border-radius:4px;flex:none;opacity:.85}
+  .world--abai .script .l{height:7px;border-radius:5px;background:#3a3648}
+  .world--abai .script .r:nth-child(1) .s{background:#4a4658}
+  .world--abai .script .r:nth-child(2) .s{background:var(--violet)}
+  .world--abai .script .r:nth-child(3) .s{background:var(--ember)}
+  .world--abai .script .r:nth-child(4) .s{background:#5fc2b3}
+  .world--abai .script .r:nth-child(1) .l{width:70%}
+  .world--abai .script .r:nth-child(2) .l{width:48%}
+  .world--abai .script .r:nth-child(3) .l{width:60%}
+  .world--abai .script .r:nth-child(4) .l{width:38%}
+
   .meta{padding:22px 22px 26px;display:flex;flex-direction:column;gap:8px;flex:1}
   .cat{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute-2)}
   .app h2{font-family:var(--serif);font-weight:500;font-size:2rem;letter-spacing:-.02em;margin:0;display:inline-flex;align-items:baseline;gap:.1em}
   .app--sotto h2 .m{color:var(--ember)}
   .app--list h2 .m{color:var(--blue);font-size:.62em;transform:translateY(-.05em)}
+  .app--abai h2 .m{color:var(--violet)}
   .app p{color:var(--mute);margin:0;max-width:34ch}
   .go{margin-top:auto;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);
     display:inline-flex;align-items:center;gap:8px;padding-top:12px}
   .app--sotto .go{color:var(--ember)}
   .app--list .go{color:var(--blue)}
+  .app--abai .go{color:var(--violet)}
 
   footer{margin-top:auto;border-top:1px solid var(--line)}
   .foot{padding-block:34px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
@@ -126,6 +146,23 @@
           <h2>ListWise<span class="m">✓</span></h2>
           <p>Smarter lists, faster trips, less waste — voice, on-device scanning, and the right store for every item.</p>
           <span class="go">Visit ListWise →</span>
+        </div>
+      </a>
+
+      <a class="app app--abai" href="/audiobookai" aria-label="Audiobook AI — full-cast audiobooks for Mac">
+        <div class="world world--abai">
+          <div class="script" aria-hidden="true">
+            <div class="r"><span class="s"></span><span class="l"></span></div>
+            <div class="r"><span class="s"></span><span class="l"></span></div>
+            <div class="r"><span class="s"></span><span class="l"></span></div>
+            <div class="r"><span class="s"></span><span class="l"></span></div>
+          </div>
+        </div>
+        <div class="meta">
+          <span class="cat">Mac · Audiobook maker</span>
+          <h2>Audiobook AI<span class="m">.</span></h2>
+          <p>Turn ebooks and court transcripts into full-cast audiobooks, a different voice for every character, ready for Sotto.</p>
+          <span class="go">Visit Audiobook AI →</span>
         </div>
       </a>
     </div>

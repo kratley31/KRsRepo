@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Sottoapps — Support &amp; feedback</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Get help or request a feature for ListWise and Sotto. Send a support ticket or feature request to the Sottoapps team.">
+<meta name="description" content="Get help or request a feature for ListWise, Sotto and Audiobook AI. Send a support ticket or feature request to the Sottoapps team.">
 <style>
   :root{
     --ground:#181715;--ground-2:#111010;--field:#1E1C1A;
@@ -114,6 +114,7 @@
           <select id="app" name="app">
             <option value="ListWise">ListWise</option>
             <option value="Sotto">Sotto</option>
+            <option value="Audiobook AI">Audiobook AI (Mac)</option>
             <option value="General">General / other</option>
           </select>
         </div>
@@ -158,7 +159,7 @@
     <div class="wrap foot">
       <span>© Sottoapps</span>
       <nav aria-label="Footer">
-        <a href="/">Sottoapps</a> · <a href="/listwise">ListWise</a> · <a href="/sottoplayer">Sotto</a> · <a href="/accessibility.html">Accessibility</a>
+        <a href="/">Sottoapps</a> · <a href="/listwise">ListWise</a> · <a href="/sottoplayer">Sotto</a> · <a href="/audiobookai">Audiobook AI</a> · <a href="/accessibility.html">Accessibility</a>
       </nav>
     </div>
   </footer>
@@ -172,7 +173,7 @@
     // Preselect the app from ?app=listwise|sotto and type from ?type=feature
     var params = new URLSearchParams(location.search);
     var appParam = (params.get('app')||'').toLowerCase();
-    var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', general:'General'};
+    var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI', general:'General'};
     if(appMap[appParam]){ document.getElementById('app').value = appMap[appParam]; }
     if((params.get('type')||'').toLowerCase().indexOf('feature') === 0){
       var fr = form.querySelector('input[value="Feature request"]');
