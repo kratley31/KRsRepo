@@ -317,6 +317,176 @@
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
         "Optional local web interface: when you turn it on, it answers only on your own network, after pairing."
       ]
+    },
+    {
+      "slug": "trialnotebook",
+      "name": "Trial Notebook",
+      "generate": true,
+      "live": true,
+      "release_tag": "trialnotebook",
+      "category": "Trial notebook for counsel",
+      "accent": "#3F72C9",
+      "price": "$29",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_B9src7jVoOEycvOFkXRiY360g0KuqaW4Elxy73nPSQ2",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/trialnotebook/TrialNotebook.dmg",
+      "requirements": "macOS 26 or later · Apple silicon and Intel",
+      "tagline": "Everything for counsel table, one keystroke away.",
+      "summary": "Evidence, exhibits, examination outlines, authorities and a running note log, with optional on-device live transcription of testimony.",
+      "description": [
+        "Trial Notebook keeps the case in one keyboard-first workspace: witnesses and examination outlines, exhibits and their status, authorities, reference cards and a running note log you can flag as you go.",
+        "Switch on live transcription and testimony appears as text, recognised on your Mac. No audio is ever recorded or stored, only finalized text, and every export says so."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "Built for the courtroom, not the office.",
+      "features": [
+        {
+          "title": "Keyboard first",
+          "text": "Everything you do more than twice an hour has a shortcut: notes, flags, exhibits, outline lines, segments."
+        },
+        {
+          "title": "Outlines that keep up",
+          "text": "Cover outline lines as you go, step between segments and phases, and put the last one back."
+        },
+        {
+          "title": "Exhibits",
+          "text": "Track each exhibit’s status, link it to a note, and mark it up, then export a marked-up copy."
+        },
+        {
+          "title": "Flags and review",
+          "text": "Flag follow-ups, contradictions, objections and closing points, then review them, the objection log and a proof chart."
+        },
+        {
+          "title": "Text-only transcription",
+          "text": "On-device live transcription of testimony. Audio is never kept; only finalized text is saved."
+        },
+        {
+          "title": "Witnesses and jury",
+          "text": "A witness board, run of show and jury sheet, plus motion templates."
+        }
+      ],
+      "privacy": [
+        "Trial Notebook works on your Mac with no account, no analytics and no tracking; the notebook is stored locally.",
+        "Transcription runs on-device. Microphone audio is converted to text and discarded; no audio file is ever written.",
+        "Backups are files you export and keep."
+      ],
+      "privacy_connections": [
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
+      ]
+    },
+    {
+      "slug": "discoverygenius",
+      "name": "Discovery Genius PRO",
+      "generate": true,
+      "live": true,
+      "release_tag": "discoverygenius",
+      "category": "Discovery review for lawyers",
+      "accent": "#C9A227",
+      "price": "$39",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_NjsNO3hVGaehozsa0CcmR2kQLnbKvWQolQjXA0aze6O",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/discoverygenius/DiscoveryGenius.dmg",
+      "requirements": "macOS 26 or later · Apple silicon and Intel",
+      "tagline": "Review discovery the way lawyers actually work.",
+      "summary": "Import PDFs, tag privilege and key facts, tie documents to issues and draft fact statements with page cites, privately on your Mac.",
+      "description": [
+        "Discovery Genius PRO is a focused document-review workspace built by a practicing attorney. Organize each matter’s documents, witnesses and issues, highlight and tag as you read, and build fact statements cited to the page.",
+        "On-device Apple Intelligence summarizes and suggests, and tells you plainly when a simple keyword method answered instead. Your privileged documents never leave your Mac."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "Built for discovery review.",
+      "features": [
+        {
+          "title": "Matters, documents, witnesses",
+          "text": "Group everything under each matter; PDFs are referenced in place, not silently copied around."
+        },
+        {
+          "title": "Tags that matter",
+          "text": "Privileged, Work Product, Relevant, Hot Doc, Key Date, Confidential and Reviewed, or your own template."
+        },
+        {
+          "title": "Issue tree",
+          "text": "Tie documents to the issues they prove."
+        },
+        {
+          "title": "Fact statements",
+          "text": "Draft against the documents with page citations, and keep witness lists tied to exhibits."
+        },
+        {
+          "title": "Honest on-device AI",
+          "text": "Summaries and suggestions on your Mac, labeled with which method produced them."
+        },
+        {
+          "title": "Reports and backups",
+          "text": "Export review reports, fact statements and timelines; back up a whole matter as one file."
+        }
+      ],
+      "privacy": [
+        "Discovery Genius PRO works on your Mac: no account, no analytics, no tracking, no third-party AI services.",
+        "AI features use Apple Intelligence on your Mac; document text is never sent to the developer or anyone else.",
+        "Imported documents and your work stay on your Mac."
+      ],
+      "privacy_connections": [
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
+      ]
+    },
+    {
+      "slug": "markbatch",
+      "name": "MarkBatch",
+      "generate": true,
+      "live": true,
+      "release_tag": "markbatch",
+      "category": "Batch markup for PDFs and images",
+      "accent": "#F2705E",
+      "price": "$12",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_sdcY8yu9qfzKX1yomHzf4gx1I9VPPJRDw24Wg391Apz",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/markbatch/MarkBatch.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel",
+      "tagline": "Mark up the whole stack, not one file at a time.",
+      "summary": "Import a batch of PDFs, images and screenshots, flip through them marking up as you go, then export each file or one combined PDF.",
+      "description": [
+        "MarkBatch puts PDFs, images and screenshots in one review queue. Flip through them, draw, highlight, add notes and shapes, crop and rotate, then export the marked-up batch as individual files or a single combined PDF.",
+        "Rough circles, boxes, arrows and lines snap into clean, editable shapes, and every project is saved on your Mac to pick up later."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "One queue, every file, marked up.",
+      "features": [
+        {
+          "title": "One review queue",
+          "text": "PDFs and images together, in order, with zoom and quick navigation."
+        },
+        {
+          "title": "Markup tools",
+          "text": "Pen, highlighter, eraser, lines, arrows, boxes, ovals, callouts, text and lasso select."
+        },
+        {
+          "title": "Shape recognition",
+          "text": "Draw a rough shape and it becomes a clean, editable one, or keep your raw stroke."
+        },
+        {
+          "title": "Crop and rotate",
+          "text": "Fix images before you mark them up."
+        },
+        {
+          "title": "Export the batch",
+          "text": "Individual files, or one combined vector PDF."
+        },
+        {
+          "title": "Projects",
+          "text": "Multiple projects saved on your Mac; quit and come back to exactly where you were."
+        }
+      ],
+      "privacy": [
+        "MarkBatch works on your Mac: no account, no analytics, no tracking.",
+        "Your files and markup stay in the app’s storage on your Mac until you export them."
+      ],
+      "privacy_connections": [
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
+      ]
     }
   ]
 }

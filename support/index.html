@@ -124,6 +124,9 @@
             <option value="MetaScrub">MetaScrub (Mac)</option>
             <option value="Juxta">Juxta (Mac)</option>
             <option value="Study Cards">Study Cards (Mac)</option>
+            <option value="Trial Notebook">Trial Notebook (Mac)</option>
+            <option value="Discovery Genius PRO">Discovery Genius PRO (Mac)</option>
+            <option value="MarkBatch">MarkBatch (Mac)</option>
             <option value="General">General / other</option>
           </select>
         </div>
@@ -184,7 +187,7 @@
     var appParam = (params.get('app')||'').toLowerCase();
     var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI',
                   exhibitstamper:'ExhibitStamper Pro', notesync:'NoteSync', metascrub:'MetaScrub',
-                  juxta:'Juxta', studycards:'Study Cards', general:'General'};
+                  juxta:'Juxta', studycards:'Study Cards', trialnotebook:'Trial Notebook', discoverygenius:'Discovery Genius PRO', markbatch:'MarkBatch', general:'General'};
     if(appMap[appParam]){ document.getElementById('app').value = appMap[appParam]; }
     var typeParam = (params.get('type')||'').toLowerCase();
     var typeMap = {feature:'Feature request', pricing:'Special pricing', edu:'Student or teacher discount'};
