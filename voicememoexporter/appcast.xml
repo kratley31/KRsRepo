@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Voice Memo Exporter</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Fri, 11 Dec 2026 00:27:13 -0500</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## Voice Memo Exporter 1.0.0
+
+- First release: export the transcripts Voice Memos already made, as Markdown files with a CSV index, without re-transcribing.
+- 14-day trial with every feature; a license covers two Macs.
+]]></description>
+            <enclosure url="https://github.com/kratley31/sotto-releases/releases/download/voicememoexporter/VoiceMemoExporter-1.0.0.dmg" length="2201338" type="application/octet-stream" sparkle:edSignature="lAAuSAwMYul+ffGRYcwSSI0dob0qcB438y7Z/udrB9OE7usC8HVOtm4hF3UZgv+s+oBAylsLDJsU9MgUCqrbBA=="/>
+        </item>
+    </channel>
+</rss>

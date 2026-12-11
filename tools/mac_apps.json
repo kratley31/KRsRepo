@@ -71,6 +71,60 @@
         1600,
         983
       ]
+    },
+    {
+      "slug": "voicememoexporter",
+      "name": "Voice Memo Exporter",
+      "generate": true,
+      "live": true,
+      "release_tag": "voicememoexporter",
+      "category": "Voice Memos transcripts",
+      "accent": "#F2994A",
+      "price": "$7",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_bfmJ31mXh08qaLxSn8Big5yQwhcsEMNqDsHBC3RQ3R1",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/voicememoexporter/VoiceMemoExporter.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel",
+      "tagline": "Your Voice Memos transcripts, as files you keep.",
+      "summary": "Export the transcripts Voice Memos already made, in bulk, as Markdown files with a CSV index. No re-transcribing, no uploading.",
+      "description": [
+        "Voice Memos transcribes your recordings, but keeps the text locked inside the app. Voice Memo Exporter reads the transcript already stored in each recording and saves it as a Markdown file you can search, edit and keep.",
+        "Pick a date range, export hundreds at once, and get a CSV index of everything: names as they appear in Voice Memos, dates, durations and which recordings had no transcript."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "Get the words out of Voice Memos.",
+      "features": [
+        {
+          "title": "No re-transcribing",
+          "text": "It reads the transcript Voice Memos already made, so exporting is instant and the text matches what you see in the app."
+        },
+        {
+          "title": "Bulk export",
+          "text": "Every recording, or just a date range, in one go, including recordings in subfolders."
+        },
+        {
+          "title": "Real names",
+          "text": "Files are named the way your recordings are named in Voice Memos, with the date if you like."
+        },
+        {
+          "title": "Markdown files",
+          "text": "Plain, portable text that opens in any editor, notes app or search tool."
+        },
+        {
+          "title": "CSV index",
+          "text": "A spreadsheet of every recording: title, date, duration, file, and whether it had a transcript."
+        },
+        {
+          "title": "Nothing lost",
+          "text": "Recordings without a transcript are listed in a separate file, so you know what to transcribe."
+        }
+      ],
+      "privacy": [
+        "Voice Memo Exporter reads your Voice Memos library on your Mac only to export what you ask for; it never changes or uploads a recording.",
+        "Exported transcripts go to the folder you choose and nowhere else.",
+        "macOS may ask you to allow access to the Voice Memos folder, or to grant Full Disk Access; that permission stays on your Mac."
+      ]
     }
   ]
 }
