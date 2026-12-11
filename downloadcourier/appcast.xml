@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Download Courier</title>
+        <item>
+            <title>1.2.0</title>
+            <pubDate>Fri, 11 Dec 2026 00:30:09 -0500</pubDate>
+            <sparkle:version>8</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## Download Courier 1.2.0
+
+- Sold directly: a 14-day trial with every feature, then a license for two Macs. License… and Check for Updates… are in the menu.
+- Automatic updates, signed by Sotto Apps.
+]]></description>
+            <enclosure url="https://github.com/kratley31/sotto-releases/releases/download/downloadcourier/DownloadCourier-1.2.0.dmg" length="2705845" type="application/octet-stream" sparkle:edSignature="M1y3B28WqfjhDQvUUpCbnck3wWhk7g5FhOAv5g5IkxLR1amBELjV/LU+vDMkhkwZYBa1i4fGfvKmyhBmLpXRBQ=="/>
+        </item>
+    </channel>
+</rss>

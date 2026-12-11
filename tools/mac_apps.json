@@ -125,6 +125,117 @@
         "Exported transcripts go to the folder you choose and nowhere else.",
         "macOS may ask you to allow access to the Voice Memos folder, or to grant Full Disk Access; that permission stays on your Mac."
       ]
+    },
+    {
+      "slug": "downloadcourier",
+      "name": "Download Courier",
+      "generate": true,
+      "live": true,
+      "release_tag": "downloadcourier",
+      "category": "Downloads, named and archived",
+      "accent": "#7FB069",
+      "price": "$15",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_Jm9kQsdiWYWMlW5Vw6YMmcZyvPh2knCO9hp9n4YZfLX",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/downloadcourier/DownloadCourier.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel · lives in the menu bar",
+      "tagline": "Every download, named for what it is, and kept.",
+      "summary": "Watches your Downloads folder, renames each new file from its contents, copies it to an archive drive and logs where it came from.",
+      "description": [
+        "notify.pdf becomes 2026.09.04 - Response to Motion for Summary Judgment (sccourts.org).pdf. Download Courier reads each new download (PDF text, Office documents, photo EXIF, email subjects, audio tags and more) and gives it a name you can find later.",
+        "Then it copies the file to the archive folder of your choice, on an external drive if you like, and records it in a spreadsheet: original name, the site and page it came from, the app that downloaded it, dates, author, size and a checksum. Unplugged drive? The copy waits and happens when it’s back."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "A clerk for your Downloads folder.",
+      "features": [
+        {
+          "title": "Names from contents",
+          "text": "Titles and dates come from inside the file, with the source site added, so names make sense months later."
+        },
+        {
+          "title": "Archive drive",
+          "text": "Copies each file to your archive folder; if the drive is away, copies queue and finish when it returns."
+        },
+        {
+          "title": "A real log",
+          "text": "A CSV for Numbers or Excel and a JSONL file with every field: source URL, referrer, app, dates, SHA-256."
+        },
+        {
+          "title": "Hands off when you want",
+          "text": "Pause from the menu bar and new downloads are left exactly as they are, even after you resume."
+        },
+        {
+          "title": "Older files too",
+          "text": "Archive Files… names and files anything already sitting in Downloads, or anywhere else."
+        },
+        {
+          "title": "Optional AI naming",
+          "text": "For the hard cases, Claude can suggest a name using your own API key; it is off unless you turn it on."
+        }
+      ],
+      "privacy": [
+        "Download Courier reads new files in the folder you choose, on your Mac, to name them; it never uploads them.",
+        "The log is written to your archive folder and a mirror in your Library; nothing is sent to Sottoapps.",
+        "Optional Claude naming, only if you turn it on, sends a short excerpt of a file to Anthropic with your own API key."
+      ],
+      "privacy_connections": [
+        "Optional AI naming: if you turn it on, a short excerpt of the file being named is sent to Anthropic’s API under your own key and Anthropic’s terms. It is off by default."
+      ]
+    },
+    {
+      "slug": "orbiter",
+      "name": "Orbiter",
+      "generate": true,
+      "live": true,
+      "release_tag": "orbiter",
+      "category": "Trackball remapping",
+      "accent": "#6C7BFF",
+      "price": "$12",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_YGzZAZXKJJYngN7Y7BoYlULUqsS4No4IzDLWF0Qhsuu",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/orbiter/Orbiter.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel · lives in the menu bar",
+      "tagline": "Make your trackball scroll, zoom and do more.",
+      "summary": "Turn a trackball’s ball into smooth scrolling, its ring into zoom, and its buttons into shortcuts, macros and chords, per app.",
+      "description": [
+        "Orbiter turns the ball of your trackball into two-axis scrolling with momentum, the scroll ring into zoom, and every button into a keystroke, macro or system function, with tap, hold, double-tap and two-button chord layers.",
+        "Built around the Kensington Eagle and Expert-style trackballs, it works with any pointing device, and only touches the device you pick, so your trackpad and mouse behave as usual."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "Your trackball, rethought.",
+      "features": [
+        {
+          "title": "Ball to scroll",
+          "text": "Vertical and horizontal scrolling with acceleration, smoothing, axis lock and trackpad-style momentum."
+        },
+        {
+          "title": "Ring to zoom",
+          "text": "Turn the ring to zoom, with the right zoom method chosen for each app."
+        },
+        {
+          "title": "Buttons that do more",
+          "text": "Tap, hold, double-tap and chord layers for keystrokes, macros and system functions."
+        },
+        {
+          "title": "Per-app profiles",
+          "text": "Different bindings for your browser, editor or design tools, switched automatically."
+        },
+        {
+          "title": "Only the trackball",
+          "text": "Orbiter tells your trackball apart from other devices and leaves them alone."
+        },
+        {
+          "title": "Out of the way",
+          "text": "Lives in the menu bar, starts at login, and can be paused or bypassed in a click."
+        }
+      ],
+      "privacy": [
+        "Orbiter reads input only from the pointing device you choose, on your Mac, to turn it into scrolling, zooming and shortcuts; it records and sends nothing.",
+        "It needs macOS’s Accessibility and Input Monitoring permissions to do that job; they stay on your Mac.",
+        "Your bindings and profiles are stored in Orbiter’s settings on your Mac."
+      ]
     }
   ]
 }

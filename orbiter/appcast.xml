@@ -1,0 +1,20 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Orbiter</title>
+        <item>
+            <title>1.1.0</title>
+            <pubDate>Fri, 11 Dec 2026 00:30:46 -0500</pubDate>
+            <sparkle:version>8</sparkle:version>
+            <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## Orbiter 1.1.0
+
+- Sold directly: a 14-day trial with every feature, then a license for two Macs (Settings ▸ License).
+- Signed with Sotto Apps' Developer ID, so macOS keeps the Accessibility and Input Monitoring permissions across updates.
+- Automatic updates.
+]]></description>
+            <enclosure url="https://github.com/kratley31/sotto-releases/releases/download/orbiter/Orbiter-1.1.0.dmg" length="3347337" type="application/octet-stream" sparkle:edSignature="kK5IjyeCFtGYZOVObVRRWwf1XTb8VjBkFMQtLd9MOt9L4DVvOamkgjHyOKXwlJgoMT/FL8JMH43QHjmCG1hcAw=="/>
+        </item>
+    </channel>
+</rss>
