@@ -121,10 +121,7 @@
             <option value="Audiobook AI">Audiobook AI (Mac)</option>
             <option value="ExhibitStamper Pro">ExhibitStamper Pro (Mac)</option>
             <option value="MetaScrub">MetaScrub (Mac)</option>
-            <option value="Download Courier">Download Courier (Mac)</option>
-            <option value="Orbiter">Orbiter (Mac)</option>
             <option value="Juxta">Juxta (Mac)</option>
-            <option value="Voice Memo Exporter">Voice Memo Exporter (Mac)</option>
             <option value="General">General / other</option>
           </select>
         </div>
@@ -184,8 +181,8 @@
     var params = new URLSearchParams(location.search);
     var appParam = (params.get('app')||'').toLowerCase();
     var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI',
-                  exhibitstamper:'ExhibitStamper Pro', metascrub:'MetaScrub', downloadcourier:'Download Courier',
-                  orbiter:'Orbiter', juxta:'Juxta', voicememoexporter:'Voice Memo Exporter', general:'General'};
+                  exhibitstamper:'ExhibitStamper Pro', metascrub:'MetaScrub',
+                  juxta:'Juxta', general:'General'};
     if(appMap[appParam]){ document.getElementById('app').value = appMap[appParam]; }
     var typeParam = (params.get('type')||'').toLowerCase();
     var typeMap = {feature:'Feature request', pricing:'Special pricing', edu:'Student or teacher discount'};
