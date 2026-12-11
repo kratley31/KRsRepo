@@ -123,6 +123,7 @@
             <option value="NoteSync">NoteSync (Mac)</option>
             <option value="MetaScrub">MetaScrub (Mac)</option>
             <option value="Juxta">Juxta (Mac)</option>
+            <option value="Study Cards">Study Cards (Mac)</option>
             <option value="General">General / other</option>
           </select>
         </div>
@@ -183,7 +184,7 @@
     var appParam = (params.get('app')||'').toLowerCase();
     var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI',
                   exhibitstamper:'ExhibitStamper Pro', notesync:'NoteSync', metascrub:'MetaScrub',
-                  juxta:'Juxta', general:'General'};
+                  juxta:'Juxta', studycards:'Study Cards', general:'General'};
     if(appMap[appParam]){ document.getElementById('app').value = appMap[appParam]; }
     var typeParam = (params.get('type')||'').toLowerCase();
     var typeMap = {feature:'Feature request', pricing:'Special pricing', edu:'Student or teacher discount'};

@@ -259,6 +259,64 @@
         1600,
         983
       ]
+    },
+    {
+      "slug": "studycards",
+      "name": "Study Cards",
+      "generate": true,
+      "live": true,
+      "release_tag": "studycards",
+      "category": "Flash cards from your own notes",
+      "accent": "#7B6CF0",
+      "price": "$9",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_E53TiU4GpGaMAafqbonHGXvooqbF6PRxRQsMh2DbD3d",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/studycards/StudyCards.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel",
+      "tagline": "Your notes, your cards, until it sticks.",
+      "summary": "Turn your own notes into flash cards, then study with spaced repetition, test yourself, answer out loud and play.",
+      "description": [
+        "Study Cards turns your own material into flash cards and keeps testing you until you know it. Paste a list, import a spreadsheet or read a photo of your notes, check every pair, and start studying.",
+        "Spaced repetition brings each card back when it’s due, tests and games log every miss, and Needs Attention ranks what you keep getting wrong. Everything stays on your Mac."
+      ],
+      "screenshot": "",
+      "screenshot_alt": "",
+      "features_heading": "From your notes to knowing it.",
+      "features": [
+        {
+          "title": "Cards from anything",
+          "text": "Paste a list, import CSV or tab-separated files, or read terms and definitions from a photo with on-device text recognition."
+        },
+        {
+          "title": "Spaced repetition",
+          "text": "Five boxes reviewed after 0, 1, 3, 7 and 21 days; a card moves up only when it’s due, so cramming doesn’t count as mastery."
+        },
+        {
+          "title": "Test yourself",
+          "text": "Multiple choice, typed answers, true/false or self-graded, with forgiving checking for typos, accents and word order."
+        },
+        {
+          "title": "Answer out loud",
+          "text": "Say the answer or commands like “next” and “hint”; each side of a deck is heard in its own language."
+        },
+        {
+          "title": "Games",
+          "text": "Match, Memory, Scramble and a 60-second Speed Round, all feeding the same miss history."
+        },
+        {
+          "title": "Needs Attention",
+          "text": "Cards ranked by how often and how recently you missed them, with one-click study and test."
+        }
+      ],
+      "privacy": [
+        "Study Cards works on your Mac: no account, no analytics, no ads and no tracking.",
+        "Spoken answers are recognised on the device unless you allow Apple’s servers for a language your Mac can’t handle.",
+        "Your decks stay in the app’s storage on your Mac; full backups export as a file you choose."
+      ],
+      "privacy_connections": [
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
+        "Optional local web interface: when you turn it on, it answers only on your own network, after pairing."
+      ]
     }
   ]
 }
