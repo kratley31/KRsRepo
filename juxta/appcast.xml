@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Juxta</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Fri, 11 Dec 2026 00:12:15 -0500</pubDate>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## Juxta 1.0.0
+
+- First release: compare videos and images side by side, in lockstep, with zoom, overlay, difference and wipe.
+- 14-day trial with every feature; a license covers two Macs.
+]]></description>
+            <enclosure url="https://github.com/kratley31/sotto-releases/releases/download/juxta/Juxta-1.0.0.dmg" length="4355367" type="application/octet-stream" sparkle:edSignature="8hIxgaA4uDHsTjD2Ufownd+jLu4XdteyKJflj6WxncID3w197i2bYhjcjiIvNVinooNq/xTZ6gghftus7IBZBg=="/>
+        </item>
+    </channel>
+</rss>

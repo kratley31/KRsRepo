@@ -1,0 +1,76 @@
+{
+  "activations": 2,
+  "education_discount_percent": 40,
+  "privacy_updated": "December 11, 2026",
+  "apps": [
+    {
+      "slug": "audiobookai",
+      "name": "Audiobook AI",
+      "generate": false,
+      "live": true,
+      "category": "Audiobooks",
+      "accent": "#9D8CFF",
+      "price": "$39",
+      "summary": "Turn ebooks and transcripts into full-cast audiobooks, with a distinct voice for every character.",
+      "trial_label": "free trial: first 30 minutes of any book"
+    },
+    {
+      "slug": "juxta",
+      "name": "Juxta",
+      "generate": true,
+      "live": true,
+      "release_tag": "juxta",
+      "category": "Compare videos & images",
+      "accent": "#5FC2B3",
+      "price": "$12",
+      "trial_days": 14,
+      "checkout_url": "https://buy.polar.sh/polar_cl_z9SHA95b0z4BWiv559GhahyxOuLb6b8piiwGc1OIcoH",
+      "download_url": "https://github.com/kratley31/sotto-releases/releases/download/juxta/Juxta.dmg",
+      "requirements": "macOS 14 or later · Apple silicon and Intel",
+      "tagline": "Every take, side by side, in lockstep.",
+      "summary": "Compare iterations of the same video or image side by side: synced playback, shared zoom, overlay and wipe, then keep the best.",
+      "description": [
+        "Open a folder of videos or images and every version plays in a grid, frame-locked, with zoom and pan shared across all of them. It’s built for the piles of variations AI tools produce, and just as handy for edits, renders and photo picks.",
+        "Tag each one Keep or Delete, rate it, or let rank mode sort them two at a time. Juxta records your decisions and never touches a file until you ask."
+      ],
+      "screenshot": "/juxta/img/juxta-grid.jpg",
+      "screenshot_alt": "Juxta comparing four variations of a sunset image in a grid; the second is tagged Keep with five stars.",
+      "features_heading": "See the difference, then decide.",
+      "features": [
+        {
+          "title": "Lockstep playback",
+          "text": "Every video in the grid plays, pauses and steps frame by frame together, so the same moment is always side by side."
+        },
+        {
+          "title": "Shared zoom and pan",
+          "text": "Pinch or scroll to zoom and every item follows, at full resolution, so you compare real pixels."
+        },
+        {
+          "title": "Overlay, difference, wipe",
+          "text": "Stack any two items with an opacity slider, a difference blend that lights up every change, or a draggable wipe."
+        },
+        {
+          "title": "Keep, Delete and stars",
+          "text": "Tag and rate with single keys while it plays. Filter by tag or rating; undo any decision."
+        },
+        {
+          "title": "Rank mode",
+          "text": "Pick the better of two, again and again; Juxta builds the ranking and can turn it into star ratings."
+        },
+        {
+          "title": "Safe clean-up",
+          "text": "Moving the rejects to the Trash asks first and writes a manifest, so Finder’s Put Back undoes it."
+        }
+      ],
+      "privacy": [
+        "Juxta opens only the folders you choose, and reads your files only to show them.",
+        "Tags, ratings and rankings are kept on your Mac; Finder tags, if you use them, are written to your own files.",
+        "WebM and MKV conversions (made with ffmpeg, if you have it) stay in Juxta’s cache on your Mac."
+      ],
+      "screenshot_size": [
+        1600,
+        983
+      ]
+    }
+  ]
+}

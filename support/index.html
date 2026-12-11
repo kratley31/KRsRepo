@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Sottoapps — Support &amp; feedback</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Get help or request a feature for ListWise, Sotto and Audiobook AI. Send a support ticket or feature request to the Sottoapps team.">
+<meta name="description" content="Get help, request a feature, ask about special pricing or the student and teacher discount for any Sottoapps app. Send a support ticket or feature request to the Sottoapps team.">
 <style>
   :root{
     --ground:#181715;--ground-2:#111010;--field:#1E1C1A;
@@ -53,7 +53,9 @@
   @media(min-width:520px){.two{grid-template-columns:1fr 1fr}}
 
   .seg{display:flex;background:var(--field);border:1px solid var(--line-2);border-radius:12px;padding:4px;gap:4px}
-  .seg label{flex:1;position:relative;cursor:pointer;font-weight:600}
+  .seg{flex-wrap:wrap}
+  .seg label{flex:1 1 40%;position:relative;cursor:pointer;font-weight:600}
+  @media(min-width:720px){.seg label{flex:1 1 0}}
   .seg input{position:absolute;opacity:0;pointer-events:none}
   .seg span{display:block;text-align:center;padding:9px 8px;border-radius:9px;color:var(--mute);
     font-size:.92rem;transition:background .18s,color .18s}
@@ -96,7 +98,7 @@
     <main>
     <header>
       <h1>How can we help<span class="dot">?</span></h1>
-      <p class="lede">Report a problem or suggest a feature. Your message opens in your email app, addressed to <a href="mailto:info@sottoapps.com">info@sottoapps.com</a> — just hit send.</p>
+      <p class="lede">Report a problem, suggest a feature, or ask about special pricing or the student and teacher discount. Your message opens in your email app, addressed to <a href="mailto:info@sottoapps.com">info@sottoapps.com</a> — just hit send.</p>
     </header>
 
     <form id="supportForm" action="mailto:info@sottoapps.com" method="post" enctype="text/plain" novalidate>
@@ -105,6 +107,8 @@
         <div class="seg" role="radiogroup" aria-labelledby="typeLabel">
           <label><input type="radio" name="type" value="Support ticket" checked><span>Support ticket</span></label>
           <label><input type="radio" name="type" value="Feature request"><span>Feature request</span></label>
+          <label><input type="radio" name="type" value="Special pricing"><span>Special pricing</span></label>
+          <label><input type="radio" name="type" value="Student or teacher discount"><span>Student or teacher</span></label>
         </div>
       </div>
 
@@ -115,6 +119,12 @@
             <option value="ListWise">ListWise</option>
             <option value="Sotto">Sotto</option>
             <option value="Audiobook AI">Audiobook AI (Mac)</option>
+            <option value="ExhibitStamper Pro">ExhibitStamper Pro (Mac)</option>
+            <option value="MetaScrub">MetaScrub (Mac)</option>
+            <option value="Download Courier">Download Courier (Mac)</option>
+            <option value="Orbiter">Orbiter (Mac)</option>
+            <option value="Juxta">Juxta (Mac)</option>
+            <option value="Voice Memo Exporter">Voice Memo Exporter (Mac)</option>
             <option value="General">General / other</option>
           </select>
         </div>
@@ -173,12 +183,30 @@
     // Preselect the app from ?app=listwise|sotto and type from ?type=feature
     var params = new URLSearchParams(location.search);
     var appParam = (params.get('app')||'').toLowerCase();
-    var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI', general:'General'};
+    var appMap = {listwise:'ListWise', sotto:'Sotto', sottoplayer:'Sotto', audiobookai:'Audiobook AI',
+                  exhibitstamper:'ExhibitStamper Pro', metascrub:'MetaScrub', downloadcourier:'Download Courier',
+                  orbiter:'Orbiter', juxta:'Juxta', voicememoexporter:'Voice Memo Exporter', general:'General'};
     if(appMap[appParam]){ document.getElementById('app').value = appMap[appParam]; }
-    if((params.get('type')||'').toLowerCase().indexOf('feature') === 0){
-      var fr = form.querySelector('input[value="Feature request"]');
-      if(fr) fr.checked = true;
+    var typeParam = (params.get('type')||'').toLowerCase();
+    var typeMap = {feature:'Feature request', pricing:'Special pricing', edu:'Student or teacher discount'};
+    Object.keys(typeMap).forEach(function(key){
+      if(typeParam.indexOf(key) === 0){
+        var radio = form.querySelector('input[value="' + typeMap[key] + '"]');
+        if(radio) radio.checked = true;
+      }
+    });
+    // Each kind of request asks for what we need to answer it.
+    var hints = {
+      'Special pricing': 'How many licenses, for whom (a firm, school, nonprofit, team), and anything else that would help us quote.',
+      'Student or teacher discount': 'Your school and whether you are a student or teacher. Writing from your school email address lets us send the 40% code straight away.'
+    };
+    var msg = document.getElementById('message'), defaultHint = msg.getAttribute('placeholder');
+    function syncHint(){
+      var t = (form.querySelector('input[name="type"]:checked')||{}).value;
+      msg.setAttribute('placeholder', hints[t] || defaultHint);
     }
+    form.querySelectorAll('input[name="type"]').forEach(function(r){ r.addEventListener('change', syncHint); });
+    syncHint();
 
     // Clear a field's error state as soon as the user corrects it
     ['email','message'].forEach(function(id){
