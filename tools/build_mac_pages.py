@@ -14,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "tools" / "mac_apps.json").read_text())
 AA = DATA["all_access"]
+import hashlib
+CSS_V = hashlib.sha1((ROOT / "assets" / "mac.css").read_bytes()).hexdigest()[:8]
 EDU = DATA["education_discount_percent"]
 e = html.escape
 
@@ -29,7 +31,7 @@ def head(title, description, accent, path):
 <link rel="canonical" href="https://sottoapps.com/{path}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
-<link rel="stylesheet" href="/assets/mac.css">
+<link rel="stylesheet" href="/assets/mac.css?v={CSS_V}">
 <style>:root{{--accent:{accent}}}</style>
 </head>
 <body>
