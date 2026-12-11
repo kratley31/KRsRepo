@@ -2,6 +2,11 @@
   "activations": 2,
   "education_discount_percent": 40,
   "privacy_updated": "December 11, 2026",
+  "all_access": {
+    "name": "Sotto Apps All-Access",
+    "price": "$99",
+    "checkout_url": "https://buy.polar.sh/polar_cl_NeIPbairw6nMH54PnZUzLp7mAMurYjVt3MTd21hnzMm"
+  },
   "apps": [
     {
       "slug": "exhibitstamper",

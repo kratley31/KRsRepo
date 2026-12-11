@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "tools" / "mac_apps.json").read_text())
+AA = DATA["all_access"]
 EDU = DATA["education_discount_percent"]
 e = html.escape
 
@@ -102,6 +103,11 @@ def app_page(a):
       </div>
       <div class="deals">
         <div class="deal">
+          <h3>Every app, {AA["price"]}</h3>
+          <p>All-Access gets you a license for every Sottoapps Mac app, and every one we release later, for one price. {DATA["activations"]} Macs each.</p>
+          <a href="{e(AA["checkout_url"])}">Get All-Access — {e(AA["price"])} →</a>
+        </div>
+        <div class="deal">
           <h3>Students and teachers: {EDU}% off</h3>
           <p>Tell us your school and we’ll send a code for {EDU}% off. Writing from your school email gets it to you fastest.</p>
           <a href="/support/?app={a["slug"]}&amp;type=edu">Ask for the education discount →</a>
@@ -179,6 +185,12 @@ def catalog():
     <p class="tagline">Small, private tools that do one job well. Try any of them free; buy once and use it on two Macs.</p>
     <p class="facts">Students and teachers save {EDU}% · <a href="/support/?type=edu">ask for a code</a> &nbsp;·&nbsp; Teams, firms and schools: <a href="/support/?type=pricing">special pricing</a></p>
   </div>
+  <a class="allaccess" href="{e(AA["checkout_url"])}">
+    <span class="cat">All-Access</span>
+    <h2>Every app, now and later<span class="m">.</span> {e(AA["price"])}</h2>
+    <p>One purchase, a license for every Sottoapps Mac app, including every app we release from here on. {DATA["activations"]} Macs each. Students and teachers save {EDU}% here too.</p>
+    <span class="meta">Get All-Access →</span>
+  </a>
   <div class="catalog">
 {chr(10).join(cards)}
   </div>
@@ -195,6 +207,7 @@ def home_strip():
       <h2 id="macapps"><a href="/mac/">Mac apps →</a></h2>
       <p>Private tools for your Mac. Try any of them free, buy once, use it on two Macs.</p>
       <ul>{items}</ul>
+      <p class="note"><b>All-Access, {e(AA["price"])}:</b> every Mac app, now and later. <a href="{e(AA["checkout_url"])}">Get it →</a></p>
       <p class="note">Students and teachers save {EDU}% (<a href="/support/?type=edu">ask for a code</a>) · Teams, firms and schools: <a href="/support/?type=pricing">special pricing</a></p>
     </section>
     <!-- MAC-APPS:END -->"""

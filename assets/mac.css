@@ -71,3 +71,11 @@ footer{border-top:1px solid var(--line);margin-top:24px}
 .foot{padding-block:30px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-family:var(--mono);font-size:.74rem;color:var(--mute-2)}
 .foot nav a{color:var(--mute-2);text-decoration:none;margin-left:14px}.foot nav a:hover{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.001ms!important}}
+
+.allaccess{display:block;margin:0 0 22px;padding:clamp(22px,4vw,32px);border-radius:20px;text-decoration:none;color:inherit;
+  background:linear-gradient(135deg,rgba(227,155,99,.16),rgba(157,140,255,.12));border:1px solid var(--line)}
+.allaccess:hover{border-color:#E39B63}
+.allaccess .cat{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#E39B63}
+.allaccess h2{margin:.3rem 0 .4rem}
+.allaccess p{color:var(--mute);margin:0 0 .6rem}
+.allaccess .meta{font-weight:700}
