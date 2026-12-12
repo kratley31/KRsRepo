@@ -330,8 +330,8 @@
     {
       "slug": "trialnotebook",
       "name": "Trial Notebook",
-      "generate": false,
-      "live": false,
+      "generate": true,
+      "live": true,
       "release_tag": "trialnotebook",
       "category": "Trial notebook for counsel",
       "accent": "#3F72C9",
@@ -346,8 +346,8 @@
         "Trial Notebook keeps the case in one keyboard-first workspace: examination outlines you cover line by line, exhibits and their status, witnesses, authorities, reference cards and a running note log you flag as you go.",
         "Switch on live transcription and testimony appears as text, recognised on your Mac. Audio is never recorded or stored, only finalized text, and every export says so."
       ],
-      "screenshot": "",
-      "screenshot_alt": "",
+      "screenshot": "/trialnotebook/img/trialnotebook.jpg",
+      "screenshot_alt": "Trial Notebook during a cross-examination: the outline and exhibit list on the left, a deposition excerpt in the middle, and timestamped notes flagged Impeach, Contradiction and Preserve on the right. The case is a fictional sample.",
       "features_heading": "Built for the courtroom, not the office.",
       "features": [
         {
@@ -385,13 +385,17 @@
         "On-device speech: the first time you transcribe, macOS may download its speech model from Apple. Your audio is not sent."
       ],
       "updates": "manual",
-      "license_where": "Trial Notebook ▸ License…"
+      "license_where": "Trial Notebook ▸ License…",
+      "screenshot_size": [
+        1600,
+        837
+      ]
     },
     {
       "slug": "discoverygenius",
       "name": "Discovery Genius PRO",
-      "generate": false,
-      "live": false,
+      "generate": true,
+      "live": true,
       "release_tag": "discoverygenius",
       "category": "Discovery review for lawyers",
       "accent": "#C9A227",
@@ -406,8 +410,8 @@
         "Discovery Genius PRO is a document-review workspace built by a practicing attorney. Organize each matter’s documents and witnesses, highlight and tag passages with templates made for your kind of case, and draft fact statements pinned to their sources.",
         "On Macs with Apple Intelligence, on-device AI suggests highlights, finds witnesses, spots issues and builds a chronology; without it, a plain keyword method takes over and the app says which one answered. Your documents never leave your Mac."
       ],
-      "screenshot": "",
-      "screenshot_alt": "",
+      "screenshot": "/discoverygenius/img/discoverygenius.jpg",
+      "screenshot_alt": "Discovery Genius PRO reviewing a fictional sample deposition, with a highlighted answer tagged Admission and the tagging, witness and AI tools in the side panel.",
       "features_heading": "Built for discovery review.",
       "features": [
         {
@@ -444,7 +448,11 @@
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
       ],
       "updates": "manual",
-      "license_where": "Discovery Genius PRO ▸ License…"
+      "license_where": "Discovery Genius PRO ▸ License…",
+      "screenshot_size": [
+        1600,
+        846
+      ]
     },
     {
       "slug": "markbatch",
