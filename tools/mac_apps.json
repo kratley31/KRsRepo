@@ -24,8 +24,8 @@
       "tagline": "Exhibit stickers, Bates numbers and productions, without the copy shop.",
       "summary": "Stamp exhibit stickers, Bates numbers and confidentiality legends on PDFs, then export exhibit books, productions and indexes.",
       "description": [
-        "Bring in your PDFs and ExhibitStamper Pro numbers them, stamps the exhibit sticker where you want it, and keeps the list in order as exhibits come and go. Bates numbering and confidentiality designations go on every page of a production.",
-        "When it’s time to file or serve, export a combined exhibit book with an index, a Bates-stamped production, or individual stamped files, ready to send. Your case stays on your Mac."
+        "Bring in your PDFs and ExhibitStamper Pro numbers them, puts the exhibit sticker where you want it, and keeps the list in order as exhibits come and go. Productions get Bates numbers and Confidential or Attorneys’ Eyes Only legends on every page, worded to match your protective order.",
+        "When it’s time to file or serve, export a combined exhibit book with bookmarks and an index, a Bates-stamped production with its responsiveness index, or individual stamped files. Your case stays on your Mac."
       ],
       "screenshot": "",
       "screenshot_alt": "",
@@ -33,27 +33,27 @@
       "features": [
         {
           "title": "Exhibit stickers",
-          "text": "Plaintiff, defendant, joint or custom stickers, numbered or lettered, placed and sized the way your court expects."
+          "text": "Exhibit 1 or A, Plaintiff’s or Defendant’s Exhibit, Deposition, PX, DX, Confidential or your own wording, numbered 1, A, a or I."
         },
         {
           "title": "Bates numbering",
-          "text": "Prefixes, padding and ranges across a whole production, with confidentiality legends on every page."
+          "text": "Prefixes and zero-padding across a whole production, with Confidential or Attorneys’ Eyes Only legends you can reword per case."
         },
         {
           "title": "Exhibit books and indexes",
-          "text": "Export one combined, bookmarked PDF with an index, or each exhibit on its own."
+          "text": "One combined PDF with bookmarks and a printable index (also as CSV), or each exhibit on its own."
         },
         {
           "title": "Discovery productions",
-          "text": "Produce a set with consistent numbering and a production log, with progress and cancel for big jobs."
+          "text": "Track requests, mark what each document answers, and export the responsiveness index by document or by request, with Bates ranges."
         },
         {
-          "title": "Search inside scans",
-          "text": "Text recognition makes scanned exhibits searchable inside the app."
+          "title": "Deposition and trial lists",
+          "text": "Log exhibits as they’re marked in a deposition, and export a trial exhibit list as PDF or CSV."
         },
         {
           "title": "Safe by design",
-          "text": "Originals are never changed, deletions go to the Trash, and the case library is backed up hourly."
+          "text": "Originals are never changed, deletions go to the Trash, and the case library is backed up hourly and on quit."
         }
       ],
       "privacy": [
@@ -127,7 +127,8 @@
         "It runs in macOS’s app sandbox and opens only the files you choose."
       ],
       "privacy_connections": [
-        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
+        "On-device speech: the first time you transcribe, macOS may download its speech model from Apple. Your audio is not sent."
       ]
     },
     {
@@ -332,10 +333,10 @@
       "download_url": "https://github.com/kratley31/sotto-releases/releases/download/trialnotebook/TrialNotebook.dmg",
       "requirements": "macOS 26 or later · Apple silicon and Intel",
       "tagline": "Everything for counsel table, one keystroke away.",
-      "summary": "Evidence, exhibits, examination outlines, authorities and a running note log, with optional on-device live transcription of testimony.",
+      "summary": "Witnesses, outlines, exhibits, authorities and a running note log for trial, with optional on-device transcription that never keeps audio.",
       "description": [
-        "Trial Notebook keeps the case in one keyboard-first workspace: witnesses and examination outlines, exhibits and their status, authorities, reference cards and a running note log you can flag as you go.",
-        "Switch on live transcription and testimony appears as text, recognised on your Mac. No audio is ever recorded or stored, only finalized text, and every export says so."
+        "Trial Notebook keeps the case in one keyboard-first workspace: examination outlines you cover line by line, exhibits and their status, witnesses, authorities, reference cards and a running note log you flag as you go.",
+        "Switch on live transcription and testimony appears as text, recognised on your Mac. Audio is never recorded or stored, only finalized text, and every export says so."
       ],
       "screenshot": "",
       "screenshot_alt": "",
@@ -343,27 +344,27 @@
       "features": [
         {
           "title": "Keyboard first",
-          "text": "Everything you do more than twice an hour has a shortcut: notes, flags, exhibits, outline lines, segments."
+          "text": "Notes, flags, exhibits, outline lines and segments each have a shortcut, plus Quick Open for everything else."
         },
         {
           "title": "Outlines that keep up",
-          "text": "Cover outline lines as you go, step between segments and phases, and put the last one back."
+          "text": "Cover outline lines as you go, step between segments and examination phases, and put the last one back."
         },
         {
           "title": "Exhibits",
-          "text": "Track each exhibit’s status, link it to a note, and mark it up, then export a marked-up copy."
+          "text": "Advance each exhibit’s status, link it to a note, mark it up, and export flattened marked-up copies."
         },
         {
           "title": "Flags and review",
-          "text": "Flag follow-ups, contradictions, objections and closing points, then review them, the objection log and a proof chart."
+          "text": "Flag follow-ups, contradictions, objections, closing points and things to preserve; review them alongside the objection log and a proof chart of claims and elements."
         },
         {
           "title": "Text-only transcription",
-          "text": "On-device live transcription of testimony. Audio is never kept; only finalized text is saved."
+          "text": "On-device live transcription of testimony; audio is converted to text and discarded, never written to disk."
         },
         {
-          "title": "Witnesses and jury",
-          "text": "A witness board, run of show and jury sheet, plus motion templates."
+          "title": "Witnesses, jury, backups",
+          "text": "Witness board, run of show, jury and strike chart, motion templates, automatic snapshots every ten minutes, and Markdown export."
         }
       ],
       "privacy": [
@@ -372,7 +373,8 @@
         "Backups are files you export and keep."
       ],
       "privacy_connections": [
-        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
+        "On-device speech: the first time you transcribe, macOS may download its speech model from Apple. Your audio is not sent."
       ]
     },
     {
@@ -387,12 +389,12 @@
       "trial_days": 14,
       "checkout_url": "https://buy.polar.sh/polar_cl_NjsNO3hVGaehozsa0CcmR2kQLnbKvWQolQjXA0aze6O",
       "download_url": "https://github.com/kratley31/sotto-releases/releases/download/discoverygenius/DiscoveryGenius.dmg",
-      "requirements": "macOS 26 or later · Apple silicon and Intel",
+      "requirements": "macOS 26 or later · Apple silicon and Intel · AI features need a Mac with Apple Intelligence",
       "tagline": "Review discovery the way lawyers actually work.",
-      "summary": "Import PDFs, tag privilege and key facts, tie documents to issues and draft fact statements with page cites, privately on your Mac.",
+      "summary": "Import PDFs, highlight and tag as you read, build issue trees and fact statements cited to the source, privately on your Mac.",
       "description": [
-        "Discovery Genius PRO is a focused document-review workspace built by a practicing attorney. Organize each matter’s documents, witnesses and issues, highlight and tag as you read, and build fact statements cited to the page.",
-        "On-device Apple Intelligence summarizes and suggests, and tells you plainly when a simple keyword method answered instead. Your privileged documents never leave your Mac."
+        "Discovery Genius PRO is a document-review workspace built by a practicing attorney. Organize each matter’s documents and witnesses, highlight and tag passages with templates made for your kind of case, and draft fact statements pinned to their sources.",
+        "On Macs with Apple Intelligence, on-device AI suggests highlights, finds witnesses, spots issues and builds a chronology; without it, a plain keyword method takes over and the app says which one answered. Your documents never leave your Mac."
       ],
       "screenshot": "",
       "screenshot_alt": "",
@@ -400,31 +402,31 @@
       "features": [
         {
           "title": "Matters, documents, witnesses",
-          "text": "Group everything under each matter; PDFs are referenced in place, not silently copied around."
+          "text": "Everything grouped by matter, with a thumbnail sidebar, find-in-document and a notepad for each matter."
         },
         {
-          "title": "Tags that matter",
-          "text": "Privileged, Work Product, Relevant, Hot Doc, Key Date, Confidential and Reviewed, or your own template."
+          "title": "Tagging templates",
+          "text": "Eight built-in sets, from Discovery Review and Deposition Prep to Employment, Personal Injury, Medical Malpractice, Civil Rights and Criminal, or your own."
         },
         {
           "title": "Issue tree",
-          "text": "Tie documents to the issues they prove."
+          "text": "Nest tags into the claims and elements of your case, such as Retaliation → Protected Activity, Adverse Action, Causation."
         },
         {
           "title": "Fact statements",
-          "text": "Draft against the documents with page citations, and keep witness lists tied to exhibits."
+          "text": "Draft assertions pinned to their sources, with a support check that says whether the source was confirmed or only matched on words."
         },
         {
-          "title": "Honest on-device AI",
-          "text": "Summaries and suggestions on your Mac, labeled with which method produced them."
+          "title": "On-device AI, labeled honestly",
+          "text": "Highlight suggestions, witness finding, issue spotting and a chronology from Key Date tags, using Apple Intelligence on your Mac."
         },
         {
           "title": "Reports and backups",
-          "text": "Export review reports, fact statements and timelines; back up a whole matter as one file."
+          "text": "Review reports as PDF or text, including time spent reviewing; a full backup of your work as one file."
         }
       ],
       "privacy": [
-        "Discovery Genius PRO works on your Mac: no account, no analytics, no tracking, no third-party AI services.",
+        "Discovery Genius PRO works on your Mac: no account, no analytics, no tracking and no third-party AI services.",
         "AI features use Apple Intelligence on your Mac; document text is never sent to the developer or anyone else.",
         "Imported documents and your work stay on your Mac."
       ],
