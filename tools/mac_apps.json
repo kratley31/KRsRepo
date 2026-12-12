@@ -263,8 +263,8 @@
     {
       "slug": "studycards",
       "name": "Study Cards",
-      "generate": true,
-      "live": true,
+      "generate": false,
+      "live": false,
       "release_tag": "studycards",
       "category": "Flash cards from your own notes",
       "accent": "#7B6CF0",
@@ -321,8 +321,8 @@
     {
       "slug": "trialnotebook",
       "name": "Trial Notebook",
-      "generate": true,
-      "live": true,
+      "generate": false,
+      "live": false,
       "release_tag": "trialnotebook",
       "category": "Trial notebook for counsel",
       "accent": "#3F72C9",
@@ -378,8 +378,8 @@
     {
       "slug": "discoverygenius",
       "name": "Discovery Genius PRO",
-      "generate": true,
-      "live": true,
+      "generate": false,
+      "live": false,
       "release_tag": "discoverygenius",
       "category": "Discovery review for lawyers",
       "accent": "#C9A227",
@@ -435,8 +435,8 @@
     {
       "slug": "markbatch",
       "name": "MarkBatch",
-      "generate": true,
-      "live": true,
+      "generate": false,
+      "live": false,
       "release_tag": "markbatch",
       "category": "Batch markup for PDFs and images",
       "accent": "#F2705E",
