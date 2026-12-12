@@ -63,7 +63,8 @@
       ],
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
-      ]
+      ],
+      "updates": "manual"
     },
     {
       "slug": "notesync",
@@ -129,7 +130,8 @@
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
         "On-device speech: the first time you transcribe, macOS may download its speech model from Apple. Your audio is not sent."
-      ]
+      ],
+      "updates": "manual"
     },
     {
       "slug": "audiobookai",
@@ -140,7 +142,8 @@
       "accent": "#9D8CFF",
       "price": "$39",
       "summary": "Turn ebooks and transcripts into full-cast audiobooks, with a distinct voice for every character.",
-      "trial_label": "free trial: first 30 minutes of any book"
+      "trial_label": "free trial: first 30 minutes of any book",
+      "updates": "manual"
     },
     {
       "slug": "metascrub",
@@ -201,7 +204,9 @@
       ],
       "privacy_connections": [
         "Update check: when you choose Check for Updates, MetaScrub reads a small version file from sottoapps.com."
-      ]
+      ],
+      "updates": "manual",
+      "license_where": "MetaScrub ▸ License…"
     },
     {
       "slug": "juxta",
@@ -259,7 +264,8 @@
       "screenshot_size": [
         1600,
         983
-      ]
+      ],
+      "updates": "sparkle"
     },
     {
       "slug": "studycards",
@@ -317,7 +323,9 @@
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
         "Optional local web interface: when you turn it on, it answers only on your own network, after pairing."
-      ]
+      ],
+      "updates": "manual",
+      "license_where": "Study Cards ▸ License…"
     },
     {
       "slug": "trialnotebook",
@@ -375,7 +383,9 @@
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
         "On-device speech: the first time you transcribe, macOS may download its speech model from Apple. Your audio is not sent."
-      ]
+      ],
+      "updates": "manual",
+      "license_where": "Trial Notebook ▸ License…"
     },
     {
       "slug": "discoverygenius",
@@ -432,7 +442,9 @@
       ],
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
-      ]
+      ],
+      "updates": "manual",
+      "license_where": "Discovery Genius PRO ▸ License…"
     },
     {
       "slug": "markbatch",
@@ -488,7 +500,9 @@
       ],
       "privacy_connections": [
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
-      ]
+      ],
+      "updates": "manual",
+      "license_where": "MarkBatch ▸ License…"
     }
   ]
 }

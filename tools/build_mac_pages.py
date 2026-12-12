@@ -121,7 +121,7 @@ def app_page(a):
         </div>
         <div class="deal">
           <h3>Already bought it?</h3>
-          <p>Your license key is in the receipt email from Polar, our reseller. Paste it into {e(a["name"])} ▸ Settings. Moving to a new Mac? Deactivate the old one there first, or from your Polar customer portal.</p>
+          <p>Your license key is in the receipt email from Polar, our reseller. Paste it into {e(a.get("license_where", a["name"] + " ▸ Settings"))}{"" if a.get("license_where","").endswith("…") else "."} Moving to a new Mac? Deactivate the old one there first, or from your Polar customer portal.</p>
           <a href="/support/?app={a["slug"]}">Get help →</a>
         </div>
       </div>
@@ -136,6 +136,16 @@ def app_page(a):
   </section>
 </main>
 """ + foot(a)
+
+
+def updates_item(a):
+    """How the app learns about updates: Sparkle (automatic, optional) or a manual Check for Updates."""
+    if a.get("updates") == "sparkle":
+        return (f'    <li><strong>Updates.</strong> If you allow automatic update checks, {e(a["name"])} downloads a small list of '
+                'versions from sottoapps.com and, when you choose to install one, the update itself from GitHub. These '
+                'requests carry your Mac’s macOS version, as any download does, and nothing about your files.</li>')
+    return (f'    <li><strong>Updates.</strong> Only when you choose Check for Updates, {e(a["name"])} reads a small version '
+            'file from sottoapps.com. New versions download from the app’s web page, in your browser.</li>')
 
 
 def privacy_page(a):
@@ -157,8 +167,8 @@ def privacy_page(a):
   <h3>The only connections it makes</h3>
   <ul>
     <li><strong>License check.</strong> When you activate, and about once a week after that, {e(a["name"])} sends your license key, a random activation ID and your Mac’s name to Polar (polar.sh), the reseller that processed your purchase, to confirm the license is valid. Nothing else is sent. During the free trial no license check is made.</li>
-    <li><strong>Updates.</strong> If you allow automatic update checks, {e(a["name"])} downloads a small list of versions from sottoapps.com and, when you choose to install one, the update itself from GitHub. These requests carry your Mac’s macOS version, as any download does, and nothing about your files.</li>
-{"".join(f"    <li>{e(x)}</li>" + chr(10) for x in a.get("privacy_connections", []))}  </ul>
+{updates_item(a)}
+{"".join(f"    <li>{e(x)}</li>" + chr(10) for x in a.get("privacy_connections", []) if not (a.get("updates") != "sparkle" and x.startswith("Update check:")))}  </ul>
   <h3>Purchases</h3>
   <p>Payments are handled by Polar Software, Inc., our merchant of record, under <a href="https://polar.sh/legal/privacy-policy">its privacy policy</a>. We see your name, email address, country and what you bought, so we can support your license. We never see your card details.</p>
   <h3>Contact</h3>
