@@ -1,1 +1,1 @@
-{"version": "1.0.1", "url": "https://sottoapps.com/trialnotebook/", "notes": "Mac layout fixes: the window buttons no longer cover the matter picker, and the page counter and Transcribe switch line up."}
+{"version": "1.0.2", "url": "https://sottoapps.com/trialnotebook/", "notes": "The notebook fills the window when you resize it, the header clears the window buttons, and Run of show has room to read."}
