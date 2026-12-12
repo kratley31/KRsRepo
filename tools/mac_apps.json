@@ -270,8 +270,8 @@
     {
       "slug": "studycards",
       "name": "Study Cards",
-      "generate": false,
-      "live": false,
+      "generate": true,
+      "live": true,
       "release_tag": "studycards",
       "category": "Flash cards from your own notes",
       "accent": "#7B6CF0",
@@ -286,8 +286,8 @@
         "Study Cards turns your own material into flash cards and keeps testing you until you know it. Paste a list, import a spreadsheet or read a photo of your notes, check every pair, and start studying.",
         "Spaced repetition brings each card back when it’s due, tests and games log every miss, and Needs Attention ranks what you keep getting wrong. Everything stays on your Mac."
       ],
-      "screenshot": "",
-      "screenshot_alt": "",
+      "screenshot": "/studycards/img/studycards.jpg",
+      "screenshot_alt": "Study Cards on a Mac showing a sample Spanish deck: counts of cards, mastered, learning and attention, the Study, Test, Games and Add Cards tiles, and the card list.",
       "features_heading": "From your notes to knowing it.",
       "features": [
         {
@@ -321,11 +321,14 @@
         "Your decks stay in the app’s storage on your Mac; full backups export as a file you choose."
       ],
       "privacy_connections": [
-        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com.",
-        "Optional local web interface: when you turn it on, it answers only on your own network, after pairing."
+        "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
       ],
       "updates": "manual",
-      "license_where": "Study Cards ▸ License…"
+      "license_where": "Study Cards ▸ License…",
+      "screenshot_size": [
+        1600,
+        1121
+      ]
     },
     {
       "slug": "trialnotebook",
@@ -457,8 +460,8 @@
     {
       "slug": "markbatch",
       "name": "MarkBatch",
-      "generate": false,
-      "live": false,
+      "generate": true,
+      "live": true,
       "release_tag": "markbatch",
       "category": "Batch markup for PDFs and images",
       "accent": "#F2705E",
@@ -473,8 +476,8 @@
         "MarkBatch puts PDFs, images and screenshots in one review queue. Flip through them, draw, highlight, add notes and shapes, crop and rotate, then export the marked-up batch as individual files or a single combined PDF.",
         "Rough circles, boxes, arrows and lines snap into clean, editable shapes, and every project is saved on your Mac to pick up later."
       ],
-      "screenshot": "",
-      "screenshot_alt": "",
+      "screenshot": "/markbatch/img/markbatch.jpg",
+      "screenshot_alt": "MarkBatch marking up a fictional inspection report: a red ellipse around one line, a yellow highlight on another, and the shape color and width controls.",
       "features_heading": "One queue, every file, marked up.",
       "features": [
         {
@@ -510,7 +513,11 @@
         "Update check: when you choose Check for Updates, the app reads a small version file from sottoapps.com."
       ],
       "updates": "manual",
-      "license_where": "MarkBatch ▸ License…"
+      "license_where": "MarkBatch ▸ License…",
+      "screenshot_size": [
+        1600,
+        1118
+      ]
     }
   ]
 }
